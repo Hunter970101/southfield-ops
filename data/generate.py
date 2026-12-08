@@ -429,17 +429,17 @@ def agent_log(rng, order_rows):
         if (TODAY - created).days > 60:
             continue
         t = '%sT%02d:%02d' % (o['created'], rng.randint(8, 17), rng.randint(0, 59))
-        events.append({'at': t, 'order': o['id'], 'actor': 'agent', 'command': 'orders new %s' % o['store_id'],
+        events.append({'at': t, 'order': o['id'], 'actor': 'agent', 'command': 'ops orders new %s' % o['store_id'],
                        'tier': 'free', 'outcome': 'ran', 'by': o['requested_by']})
         if o['invoice']:
             events.append({'at': t, 'order': o['id'], 'actor': 'agent',
-                           'command': 'invoice draft %s --order %s' % (o['store_id'], o['id']),
+                           'command': 'ops invoice draft %s --order %s' % (o['store_id'], o['id']),
                            'tier': 'free', 'outcome': 'ran', 'by': o['requested_by']})
         if o['consignment']:
             r = rng.random()
             outcome = 'approved' if r > 0.06 else ('denied' if r > 0.02 else 'timed_out')
             events.append({'at': t, 'order': o['id'], 'actor': 'agent',
-                           'command': 'wms send %s' % o['invoice'], 'tier': 'approve', 'outcome': outcome,
+                           'command': 'ops wms send %s' % o['invoice'], 'tier': 'approve', 'outcome': outcome,
                            'by': STAFF['ops'] if outcome != 'timed_out' else '',
                            'wait_seconds': rng.randint(20, 900)})
     for _ in range(9):  # the guard doing its job

@@ -27,7 +27,7 @@ TEXT_EXT = {'.py', '.js', '.mjs', '.json', '.md', '.html', '.css', '.txt', '.tom
 
 PATTERNS = [
     ('email outside example domains',
-     re.compile(r'[\w.+-]+@(?!example\.(com|org|net)\b)[\w-]+(\.[\w-]+)+'), None),
+     re.compile(r'[\w.+-]+@(?!example\.(com|org|net)\b)(?:[\w-]+\.)+[A-Za-z]{2,}\b'), None),
     ('NZ mobile number', re.compile(r'(?<![\w-])(\+?64[ -]?|0)2[0-9][ -]?\d{3}[ -]?\d{3,4}(?![\w-])'), None),
     ('API key or token', re.compile(r'\b(sk-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}'
                                     r'|xox[bap]-[A-Za-z0-9-]{20,}|AKIA[0-9A-Z]{16}|\d{8,10}:AA[A-Za-z0-9_-]{30,})'), None),

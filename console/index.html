@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Southfield Ops - an LLM operations agent with a human on the button</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="viz-root app">
+  <header class="top">
+    <div class="brand">
+      <strong>Southfield Ops</strong>
+      <span class="muted">Southfield Supply Co. &middot; fictional drinks &amp; snacks wholesaler, real NZ suburbs</span>
+    </div>
+    <div class="top-right">
+      <span id="brain" class="badge" title="Which brain answers the chat"></span>
+      <button id="reset" class="ghost" title="Throw this sandbox away and start a fresh one">Reset demo</button>
+      <a class="ghost" href="https://github.com/" id="repo-link" target="_blank" rel="noopener">Code</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="board">
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-view="overview" class="on">Overview</button>
+        <button role="tab" data-view="pipeline">Pipeline</button>
+        <button role="tab" data-view="stores">Stores</button>
+        <button role="tab" data-view="stock">Stock</button>
+        <button role="tab" data-view="receivables">Receivables</button>
+        <button role="tab" data-view="agent">Agent log</button>
+      </nav>
+      <div id="view" class="view" aria-live="polite"></div>
+    </section>
+
+    <aside class="chat" aria-label="Chat with the operations agent">
+      <div class="chat-head">
+        <strong>Ops agent</strong>
+        <span class="muted" id="turns"></span>
+      </div>
+      <div id="log" class="chat-log">
+        <div class="msg sys">
+          This is the team chat the agent works in. Ask it something, or give it an order.
+          Anything that moves goods or money stops for <b>you</b> to press Allow - that is the point.
+          Your sandbox is private and resets after a few hours.
+        </div>
+        <div class="examples" id="examples">
+          <button>Give me today's order report</button>
+          <button>Who owes us money?</button>
+          <button>Order for Marigold Mini Mart: 3 cases of lemon, 2 cartons of salt and vinegar chips</button>
+          <button>What's running low?</button>
+          <button>Void INV-1100</button>
+        </div>
+      </div>
+      <form id="chat-form" class="chat-form">
+        <textarea id="input" rows="2" placeholder="Message the agent... (Enter to send)" maxlength="2000"></textarea>
+        <button type="submit" id="send">Send</button>
+      </form>
+    </aside>
+  </main>
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+</div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
