@@ -1,0 +1,19 @@
+{
+ "company": "Southfield Supply Co.",
+ "generated_for": "2026-12-09",
+ "seed": 20261209,
+ "currency": "NZD",
+ "gst": 0.15,
+ "staff": {
+  "owner": "Hunter",
+  "ops": "Mia",
+  "finance": "Grace",
+  "rep_north": "Tama",
+  "rep_south": "Leila"
+ },
+ "warehouses": [
+  "Auckland",
+  "Christchurch"
+ ],
+ "note": "Synthetic data. Real suburbs, invented everything else."
+}

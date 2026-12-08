@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+
+# Per-visitor sandboxes and any local database.
+var/
+*.db
+*.db-journal
+
+# Secrets: the model key and anything like it live in the environment.
+.env
+.env.*
+
+# The real-data denylist used by scripts/check_sensitive.py. It holds the names
+# this repo must never contain, so it can never be committed itself.
+.denylist

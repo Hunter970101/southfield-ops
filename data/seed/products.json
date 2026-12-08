@@ -1,0 +1,286 @@
+[
+ {
+  "sku": "SPC01",
+  "name": "Southfield Sparkling Lemon & Lime 330ml x24",
+  "line": "sparkling",
+  "pack": "can24",
+  "flavour": "Lemon & Lime",
+  "price": 31.0,
+  "barcode": "9421252202484"
+ },
+ {
+  "sku": "SPC02",
+  "name": "Southfield Sparkling Feijoa 330ml x24",
+  "line": "sparkling",
+  "pack": "can24",
+  "flavour": "Feijoa",
+  "price": 31.0,
+  "barcode": "9421007568045"
+ },
+ {
+  "sku": "SPC03",
+  "name": "Southfield Sparkling Kiwifruit & Apple 330ml x24",
+  "line": "sparkling",
+  "pack": "can24",
+  "flavour": "Kiwifruit & Apple",
+  "price": 31.0,
+  "barcode": "9421285757722"
+ },
+ {
+  "sku": "SPC04",
+  "name": "Southfield Sparkling Boysenberry 330ml x24",
+  "line": "sparkling",
+  "pack": "can24",
+  "flavour": "Boysenberry",
+  "price": 31.0,
+  "barcode": "9421201869627"
+ },
+ {
+  "sku": "SPC05",
+  "name": "Southfield Sparkling Passionfruit 330ml x24",
+  "line": "sparkling",
+  "pack": "can24",
+  "flavour": "Passionfruit",
+  "price": 31.0,
+  "barcode": "9421185092008"
+ },
+ {
+  "sku": "SPC06",
+  "name": "Southfield Sparkling Blood Orange 330ml x24",
+  "line": "sparkling",
+  "pack": "can24",
+  "flavour": "Blood Orange",
+  "price": 31.0,
+  "barcode": "9421235424865"
+ },
+ {
+  "sku": "SPC07",
+  "name": "Southfield Sparkling Ginger Beer 330ml x24",
+  "line": "sparkling",
+  "pack": "can24",
+  "flavour": "Ginger Beer",
+  "price": 31.0,
+  "barcode": "9421218647246"
+ },
+ {
+  "sku": "SPC08",
+  "name": "Southfield Sparkling Grapefruit 330ml x24",
+  "line": "sparkling",
+  "pack": "can24",
+  "flavour": "Grapefruit",
+  "price": 31.0,
+  "barcode": "9421134759151"
+ },
+ {
+  "sku": "SPC09",
+  "name": "Southfield Sparkling Watermelon & Mint 330ml x24",
+  "line": "sparkling",
+  "pack": "can24",
+  "flavour": "Watermelon & Mint",
+  "price": 31.0,
+  "barcode": "9421117981532"
+ },
+ {
+  "sku": "SPC10",
+  "name": "Southfield Sparkling Peach Iced Tea 330ml x24",
+  "line": "sparkling",
+  "pack": "can24",
+  "flavour": "Peach Iced Tea",
+  "price": 31.0,
+  "barcode": "9421020632062"
+ },
+ {
+  "sku": "SPC11",
+  "name": "Southfield Sparkling Raspberry 330ml x24",
+  "line": "sparkling",
+  "pack": "can24",
+  "flavour": "Raspberry",
+  "price": 31.0,
+  "barcode": "9421037409681"
+ },
+ {
+  "sku": "SPC12",
+  "name": "Southfield Sparkling Cola 330ml x24",
+  "line": "sparkling",
+  "pack": "can24",
+  "flavour": "Cola",
+  "price": 31.0,
+  "barcode": "9421987076824"
+ },
+ {
+  "sku": "SP601",
+  "name": "Southfield Sparkling Lemon & Lime 6-pack x4",
+  "line": "sparkling",
+  "pack": "six4",
+  "flavour": "Lemon & Lime",
+  "price": 33.0,
+  "barcode": "9421335254835"
+ },
+ {
+  "sku": "SP602",
+  "name": "Southfield Sparkling Feijoa 6-pack x4",
+  "line": "sparkling",
+  "pack": "six4",
+  "flavour": "Feijoa",
+  "price": 33.0,
+  "barcode": "9421352032454"
+ },
+ {
+  "sku": "SP603",
+  "name": "Southfield Sparkling Kiwifruit & Apple 6-pack x4",
+  "line": "sparkling",
+  "pack": "six4",
+  "flavour": "Kiwifruit & Apple",
+  "price": 33.0,
+  "barcode": "9421368810073"
+ },
+ {
+  "sku": "SP604",
+  "name": "Southfield Sparkling Boysenberry 6-pack x4",
+  "line": "sparkling",
+  "pack": "six4",
+  "flavour": "Boysenberry",
+  "price": 33.0,
+  "barcode": "9421385587692"
+ },
+ {
+  "sku": "SP605",
+  "name": "Southfield Sparkling Passionfruit 6-pack x4",
+  "line": "sparkling",
+  "pack": "six4",
+  "flavour": "Passionfruit",
+  "price": 33.0,
+  "barcode": "9421402365311"
+ },
+ {
+  "sku": "SP606",
+  "name": "Southfield Sparkling Blood Orange 6-pack x4",
+  "line": "sparkling",
+  "pack": "six4",
+  "flavour": "Blood Orange",
+  "price": 33.0,
+  "barcode": "9421419142930"
+ },
+ {
+  "sku": "SP607",
+  "name": "Southfield Sparkling Ginger Beer 6-pack x4",
+  "line": "sparkling",
+  "pack": "six4",
+  "flavour": "Ginger Beer",
+  "price": 33.0,
+  "barcode": "9421435920549"
+ },
+ {
+  "sku": "SP608",
+  "name": "Southfield Sparkling Grapefruit 6-pack x4",
+  "line": "sparkling",
+  "pack": "six4",
+  "flavour": "Grapefruit",
+  "price": 33.0,
+  "barcode": "9421452698168"
+ },
+ {
+  "sku": "SP609",
+  "name": "Southfield Sparkling Watermelon & Mint 6-pack x4",
+  "line": "sparkling",
+  "pack": "six4",
+  "flavour": "Watermelon & Mint",
+  "price": 33.0,
+  "barcode": "9421469475787"
+ },
+ {
+  "sku": "SP610",
+  "name": "Southfield Sparkling Peach Iced Tea 6-pack x4",
+  "line": "sparkling",
+  "pack": "six4",
+  "flavour": "Peach Iced Tea",
+  "price": 33.0,
+  "barcode": "9421419290025"
+ },
+ {
+  "sku": "SKC01",
+  "name": "Southfield Kettle Chips Sea Salt 150g x12",
+  "line": "snacks",
+  "pack": "chips12",
+  "flavour": "Sea Salt",
+  "price": 26.0,
+  "barcode": "9421275157227"
+ },
+ {
+  "sku": "SKC02",
+  "name": "Southfield Kettle Chips Salt & Vinegar 150g x12",
+  "line": "snacks",
+  "pack": "chips12",
+  "flavour": "Salt & Vinegar",
+  "price": 26.0,
+  "barcode": "9421291934846"
+ },
+ {
+  "sku": "SKC03",
+  "name": "Southfield Kettle Chips Sour Cream & Chives 150g x12",
+  "line": "snacks",
+  "pack": "chips12",
+  "flavour": "Sour Cream & Chives",
+  "price": 26.0,
+  "barcode": "9421308712465"
+ },
+ {
+  "sku": "SKC04",
+  "name": "Southfield Kettle Chips Kumara & Rosemary 150g x12",
+  "line": "snacks",
+  "pack": "chips12",
+  "flavour": "Kumara & Rosemary",
+  "price": 26.0,
+  "barcode": "9421325490084"
+ },
+ {
+  "sku": "SKC05",
+  "name": "Southfield Kettle Chips Smoky BBQ 150g x12",
+  "line": "snacks",
+  "pack": "chips12",
+  "flavour": "Smoky BBQ",
+  "price": 26.0,
+  "barcode": "9421342267703"
+ },
+ {
+  "sku": "SKC06",
+  "name": "Southfield Kettle Chips Sweet Chilli 150g x12",
+  "line": "snacks",
+  "pack": "chips12",
+  "flavour": "Sweet Chilli",
+  "price": 26.0,
+  "barcode": "9421359045322"
+ },
+ {
+  "sku": "SBK01",
+  "name": "Starter bundle: 2 sparkling cases + 1 chips carton + shelf strip",
+  "line": "bundle",
+  "pack": "bundle",
+  "flavour": "",
+  "price": 85.0,
+  "ships_as": [
+   [
+    "SPC01",
+    1
+   ],
+   [
+    "SPC05",
+    1
+   ],
+   [
+    "SKC01",
+    1
+   ]
+  ],
+  "barcode": "9421761345606"
+ },
+ {
+  "sku": "CHL01",
+  "name": "Branded counter chiller (on loan)",
+  "line": "equipment",
+  "pack": "chiller",
+  "flavour": "",
+  "price": 0.0,
+  "barcode": "9421160654057"
+ }
+]
