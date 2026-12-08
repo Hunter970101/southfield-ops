@@ -367,7 +367,7 @@ def stock(rng, products, order_rows):
                     demand[(sku, o['warehouse'])] += l['qty'] * k
     days = (TODAY - START).days
     # A few lines run thin on purpose, so restock has something to say.
-    thin = {'SPC03', 'SP607', 'SKC02'}
+    thin = {'SPC02', 'SPC07', 'SP601', 'SKC01'}
     for p in stocked:
         for wh in WAREHOUSES:
             need = demand[(p['sku'], wh)]
@@ -377,10 +377,12 @@ def stock(rng, products, order_rows):
     for i, c in enumerate(containers, 1):
         for p in stocked:
             need = demand[(p['sku'], 'Auckland')] + demand[(p['sku'], 'Christchurch')]
-            share = need * (0.95 if p['sku'] in thin else 1.25) / len(containers)
+            share = need * 0.72 / len(containers)
             qty = int(share * rng.uniform(0.8, 1.2))
             if p['sku'] == 'CHL01':
                 qty = 6
+            if p['sku'] in thin and i == len(containers):
+                qty = 0  # missed the last container: the "waiting on the next container" lines
             if qty > 0:
                 mv(c, p['sku'], 'Auckland', 'Purchase', qty, 'Container SF-C%02d' % i)
         transfer_day = c + timedelta(days=5)
