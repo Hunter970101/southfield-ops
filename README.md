@@ -34,8 +34,17 @@ flow works offline and costs nothing. Things to try:
   approval card showing the order, the address and the lines. You are the approver.
 - *"Void INV-1100"* - refused by the gate before it can run.
 
-Each visitor gets a private sandbox database that resets itself; the Pipeline
-board, receivables and stock update as the agent works.
+The dashboard is a working console, not a poster. Every number clicks
+through: a month bar lists its orders, a stage lists its orders, a map pin or
+a row opens the shop, the order or the stock line in a side drawer. From
+there a person can do the same work the agent does - approve an invoice, send
+it to the 3PL, put an order on hold, record a stock count, confirm a delivery
+address - and those buttons pass through **the same approval gate** as the
+agent's commands, so the audit log shows both. Search, filters and sorting on
+every list; `/` to search, `1`-`7` to switch views, `Esc` to close.
+
+Each visitor gets a private sandbox database that resets itself; the board,
+receivables and stock update as the agent or the visitor works.
 
 ## How it is put together
 

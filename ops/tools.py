@@ -691,8 +691,8 @@ def run(con, command):
     return out
 
 
-def log(con, command, tier, outcome, by_who='', order_id=None, wait_seconds=None):
+def log(con, command, tier, outcome, by_who='', order_id=None, wait_seconds=None, actor='agent'):
     con.execute('insert into agent_log (at, order_id, actor, command, tier, outcome, by_who, wait_seconds) '
-                'values (?,?,?,?,?,?,?,?)', (datetime.now().strftime('%Y-%m-%dT%H:%M'), order_id, 'agent', command,
+                'values (?,?,?,?,?,?,?,?)', (datetime.now().strftime('%Y-%m-%dT%H:%M'), order_id, actor, command,
                                              tier, outcome, by_who, wait_seconds))
     con.commit()

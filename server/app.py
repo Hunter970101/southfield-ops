@@ -22,7 +22,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from ops import agent, db, tools
+from ops import agent, db, policy, tools
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VAR = os.environ.get('SOUTHFIELD_VAR', os.path.join(ROOT, 'var'))
@@ -197,6 +197,10 @@ def state(con):
             'active_stores': one("select count(*) from stores where stage = 'active'"),
         },
         'revenue': revenue,
+        'orders': [dict(r) for r in q(
+            "select o.id, o.invoice, o.store_id, o.customer, o.created, o.state, o.hold, o.stuck, o.invoice_status, "
+            "o.total, o.paid, o.due, o.warehouse, o.method, s.suburb, s.region from orders o "
+            "join stores s on s.id = o.store_id order by o.created desc, o.id desc")],
         'pipeline': {st: sum(1 for o in open_orders if o['state'] == st) for st in db.STATES[:-1]},
         'open_orders': open_orders,
         'receivables': owed_rows[:40],
@@ -206,7 +210,7 @@ def state(con):
         'agent': {
             'last30': dict(tiers),
             'median_wait_seconds': int(statistics.median(waits)) if waits else None,
-            'recent': list(reversed(log[-30:])),
+            'recent': list(reversed(log[-400:])),
         },
     }
 
@@ -271,6 +275,164 @@ def _run(s, fn):
 def api_reset(request: Request, response: Response):
     s = session_for(request, response, fresh=True)
     return {'ok': True, 'brain': s.brain.name}
+
+
+# --------------------------------------------------------------- detail and actions
+
+def _db(request, response):
+    s = session_for(request, response)
+    return s, db.connect(s.db_path)
+
+
+def _events(con, o):
+    keys = [o['id']] + ([o['invoice']] if o['invoice'] else [])
+    where = ' or '.join(['command like ?'] * len(keys))
+    rows = con.execute('select * from agent_log where order_id = ? or %s order by at, id' % where,
+                       [o['id']] + ['%%%s%%' % k for k in keys]).fetchall()
+    return [dict(r) for r in rows]
+
+
+def _order_id(con, command):
+    """The order a command is about, so the dashboard can show it in that order's history."""
+    for word in command.split()[3:4]:
+        r = con.execute('select id from orders where id = ? or invoice = ? or invoice = ?',
+                        (word, word, 'INV-' + word)).fetchone()
+        if r:
+            return r['id']
+    return None
+
+
+@app.get('/api/order/{oid}')
+def api_order(oid: str, request: Request, response: Response):
+    s, con = _db(request, response)
+    try:
+        o = con.execute('select * from orders where id = ? or invoice = ?', (oid, oid)).fetchone()
+        if not o:
+            return JSONResponse({'error': 'No such order.'}, status_code=404)
+        st = con.execute('select * from stores where id = ?', (o['store_id'],)).fetchone()
+        lines = [dict(r) for r in con.execute(
+            'select l.sku, p.name, l.qty, l.unit, l.free, p.ships_as from order_lines l '
+            'join products p on p.sku = l.sku where l.order_id = ? order by l.rowid', (o['id'],))]
+        moves = [dict(r) for r in con.execute('select * from movements where ref in (?, ?) order by date',
+                                              (o['invoice'] or '-', o['id']))]
+        return {'order': dict(o), 'store': dict(st), 'lines': lines, 'events': _events(con, o), 'movements': moves}
+    finally:
+        con.close()
+
+
+@app.get('/api/store/{sid}')
+def api_store(sid: str, request: Request, response: Response):
+    s, con = _db(request, response)
+    try:
+        st = con.execute('select * from stores where id = ?', (sid,)).fetchone()
+        if not st:
+            return JSONResponse({'error': 'No such store.'}, status_code=404)
+        orders = [dict(r) for r in con.execute(
+            'select id, invoice, created, state, hold, invoice_status, total, paid, due from orders '
+            'where store_id = ? order by created desc, id desc', (sid,))]
+        return {'store': dict(st), 'orders': orders, 'agreed_price': json.loads(st['agreed_price'] or '{}')}
+    finally:
+        con.close()
+
+
+@app.get('/api/sku/{sku}')
+def api_sku(sku: str, request: Request, response: Response):
+    s, con = _db(request, response)
+    try:
+        p = con.execute('select * from products where sku = ?', (sku.upper(),)).fetchone()
+        if not p:
+            return JSONResponse({'error': 'No such product.'}, status_code=404)
+        moves = [dict(r) for r in con.execute('select * from movements where sku = ? order by date, id', (p['sku'],))]
+        start = date.today() - timedelta(days=120)
+        series = {}
+        for wh in ('Auckland', 'Christchurch'):
+            mine = [m for m in moves if m['warehouse'] == wh]
+            bal = sum(m['qty'] for m in mine if m['date'] < start.isoformat())
+            by_day = defaultdict(int)
+            for m in mine:
+                by_day[m['date']] += m['qty']
+            out, d = [], start
+            while d <= date.today():
+                bal += by_day.get(d.isoformat(), 0) if d > start else 0
+                out.append([d.isoformat(), bal])
+                d += timedelta(days=1)
+            series[wh] = out
+        buyers = [dict(r) for r in con.execute(
+            "select o.store_id, o.customer, sum(l.qty) qty, max(o.created) last from order_lines l "
+            "join orders o on o.id = l.order_id where l.sku = ? and o.state != 'cancelled' "
+            "group by o.store_id order by qty desc limit 8", (p['sku'],))]
+        return {'product': dict(p), 'movements': list(reversed(moves))[:80], 'series': series, 'buyers': buyers}
+    finally:
+        con.close()
+
+
+@app.post('/api/run')
+async def api_run(request: Request, response: Response):
+    """A dashboard button: the same command, through the same gate, as the agent's."""
+    body = await request.json()
+    command = str(body.get('command', '')).strip()[:500]
+    s = session_for(request, response)
+    d = policy.classify(command)
+    with _locks[s.id]:
+        con = db.connect(s.db_path)
+        try:
+            oid = _order_id(con, command)
+            if d.tier == policy.BLOCK:
+                tools.log(con, command, d.tier, 'blocked', 'you (dashboard)', order_id=oid, actor='person')
+                con.commit()
+                return {'ok': False, 'tier': d.tier, 'output': d.reason}
+            if d.tier == policy.APPROVE and not body.get('confirmed'):
+                return {'ok': False, 'tier': d.tier, 'needs_confirm': True,
+                        'summary': agent._preview(con, command) or d.summary}
+            try:
+                out, ok = tools.run(con, command), True
+            except tools.OpsError as e:
+                con.rollback()
+                out, ok = str(e), False
+            if d.tier != policy.READ and ok:
+                tools.log(con, command, d.tier, 'approved' if d.tier == policy.APPROVE else 'ran',
+                          'you (dashboard)', order_id=oid, actor='person')
+                con.commit()
+            return {'ok': ok, 'tier': d.tier, 'output': out}
+        finally:
+            con.close()
+
+
+EDITABLE = ('owner', 'phone', 'email', 'address', 'rep', 'grade', 'stage')
+STAGES = ('lead', 'contacted', 'sampled', 'active', 'lapsed')
+
+
+@app.post('/api/store/{sid}')
+async def api_store_edit(sid: str, request: Request, response: Response):
+    body = await request.json()
+    s = session_for(request, response)
+    with _locks[s.id]:
+        con = db.connect(s.db_path)
+        try:
+            st = con.execute('select * from stores where id = ?', (sid,)).fetchone()
+            if not st:
+                return JSONResponse({'error': 'No such store.'}, status_code=404)
+            changes = {k: str(v).strip()[:200] for k, v in body.items()
+                       if k in EDITABLE and str(v).strip() != (st[k] or '')}
+            if changes.get('stage', 'active') not in STAGES:
+                return JSONResponse({'error': 'Stage is one of %s.' % ', '.join(STAGES)}, status_code=400)
+            if changes.get('grade', '') not in ('', 'A', 'B', 'C', 'D'):
+                return JSONResponse({'error': 'Grade is A to D, or blank.'}, status_code=400)
+            if body.get('confirm_address') and st['registered_address']:
+                changes.setdefault('address', st['address'])
+            if not changes:
+                return {'ok': True, 'changed': []}
+            con.execute('update stores set %s where id = ?' % ', '.join('%s = ?' % k for k in changes),
+                        list(changes.values()) + [sid])
+            if 'address' in changes:
+                # A person typed the delivery address: it is confirmed, so the address hold no longer applies.
+                con.execute("update stores set registered_address = '' where id = ?", (sid,))
+            tools.log(con, 'store edit %s %s' % (sid, ' '.join('%s="%s"' % kv for kv in changes.items())),
+                      'free', 'ran', 'you (dashboard)', actor='person')
+            con.commit()
+            return {'ok': True, 'changed': list(changes)}
+        finally:
+            con.close()
 
 
 @app.get('/healthz')
