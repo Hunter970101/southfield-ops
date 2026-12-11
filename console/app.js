@@ -56,6 +56,7 @@
       const before = new Map(prev.orders.map(o => [o.id, key(o)]));
       changed = new Set(data.orders.filter(o => before.get(o.id) !== key(o)).map(o => o.id));
     }
+    trackQueue();
     header();
     render();
     if (drawer) openDrawer(drawer.kind, drawer.id, true);
@@ -260,7 +261,7 @@
       </div>
       <section class="queue" aria-label="Needs a person">
         <div class="queue-head"><h2>Needs a person</h2><span>Anything that moves goods or money waits here for a yes. The buttons go through the same gate as the agent.</span></div>
-        ${shown.map(qrow).join('') || '<div class="queue-empty">All clear.</div>'}
+        ${queueRows(q, shown) || '<div class="queue-empty">All clear.</div>'}
         ${q.length > 6 ? `<button class="queue-foot" data-qall>${qAll ? 'Show fewer' : `Show all ${q.length} &rarr;`}</button>` : ''}
       </section>
       <div class="grid two">
@@ -452,9 +453,68 @@
     return items;
   }
   function qrow(it) {
-    return `<div class="qrow" data-open="${it.open}"><span class="qtag ${it.cls || ''}">${it.tag}</span>
-      <div class="qmain"><b>${esc(it.title)}</b><span>${esc(it.sub)}</span></div>
+    const t = qTrans.get(it.open), fresh = t && Date.now() - t.at < Q_HOLD;
+    const sub = !fresh ? `<span>${esc(it.sub)}</span>`
+      : t.from ? `<span class="qchg"><span class="qmini ${t.fromCls || ''}">${t.from}</span><span class="qarrow">&rarr;</span><span class="qmini ${it.cls || ''}">${it.tag}</span> <span>${esc(qWho(t))}</span></span>`
+      : `<span class="qchg"><span class="qmini">New</span> <span>${esc(qWho(t))}</span></span>`;
+    return `<div class="qrow${fresh ? ' changed' : ''}" data-open="${it.open}" data-key="${it.open}"><span class="qtag ${it.cls || ''}">${it.tag}</span>
+      <div class="qmain"><b>${esc(it.title)}</b>${sub}</div>
       <span class="qamt">${it.amount == null ? '' : money2(it.amount)}</span>${it.btn}</div>`;
+  }
+  function qghost(g) {
+    return `<div class="qrow gone" data-key="${g.item.open}" aria-hidden="true"><span class="qtag done">${g.tag}</span>
+      <div class="qmain"><b>${esc(g.item.title)}</b><span class="qchg"><span class="qmini ${g.item.cls || ''}">${g.item.tag}</span><span class="qarrow">&rarr;</span><span class="qmini done">${g.tag}</span> <span>${esc(g.text)}</span></span></div>
+      <span class="qamt">${g.item.amount == null ? '' : money2(g.item.amount)}</span><span class="qdone">&#10003; Done</span></div>`;
+  }
+
+  // The queue explains its own changes. When a refresh moves an order to another step, the row
+  // says where it came from ("On hold -> Send") and slides to its new place; a row that no longer
+  // needs a person stays a few seconds marked done, in its old place, then folds away. Nothing
+  // vanishes in one place and turns up in another without a trace.
+  let qPrev = null;
+  const qTrans = new Map(), qGone = new Map(), Q_HOLD = 15000, Q_GONE = 6000;
+  const qWho = t => (t.by === 'agent' ? 'by the agent' : t.by === 'you' ? 'by you' : 'updated') + ', just now';
+  function qDone(key) {
+    const [kind, id] = key.split(':'), o = kind === 'order' && data.orders.find(x => x.id === id);
+    if (!o) return { tag: 'Resolved', text: 'no longer needs a person' };
+    const text = { at_3pl: 'sent to the 3PL', partially_shipped: 'part shipped', shipped: 'shipped', delivered: 'delivered', cancelled: 'cancelled' }[o.state];
+    return { tag: o.state === 'cancelled' ? 'Cancelled' : STATE_LABEL[o.state], text: text || 'no longer needs a person' };
+  }
+  function trackQueue() {
+    const now = Date.now(), items = queueItems(), by = qLastActor;
+    qLastActor = null;
+    if (qPrev) {
+      const before = new Map(qPrev.map((p, i) => [p.open, { ...p, idx: i }])), keys = new Set(items.map(i => i.open));
+      items.forEach(it => {
+        const p = before.get(it.open);
+        if (!p) qTrans.set(it.open, { from: null, at: now, by });
+        else if (p.tag !== it.tag) qTrans.set(it.open, { from: p.tag, fromCls: p.cls, at: now, by });
+      });
+      qPrev.forEach((p, i) => { if (!keys.has(p.open)) qGone.set(p.open, { item: p, idx: i, at: now, ...qDone(p.open) }); });
+      setTimeout(() => { if (view === 'overview') render(); }, Q_GONE + 50);
+      setTimeout(() => { if (view === 'overview') render(); }, Q_HOLD + 50);
+    }
+    for (const [k, t] of qTrans) if (now - t.at > Q_HOLD) qTrans.delete(k);
+    qPrev = items;
+  }
+  let qLastActor = null;
+  // The rows that leave stay where they were for a moment; the rest slide from their old place.
+  function queueRows(q, shown) {
+    const now = Date.now(), rows = shown.map(qrow);
+    for (const [k, g] of qGone) {
+      if (now - g.at > Q_GONE) { qGone.delete(k); continue; }
+      rows.splice(Math.min(g.idx, rows.length), 0, qghost(g));
+    }
+    return rows.join('');
+  }
+  function flipQueue(before) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    $$('.queue .qrow[data-key]').forEach(el => {
+      const old = before.get(el.dataset.key);
+      if (old == null) return;
+      const dy = old - el.getBoundingClientRect().top;
+      if (Math.abs(dy) > 2) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    });
   }
 
   // One search box on Today that finds orders, shops and SKUs at once.
@@ -513,11 +573,13 @@
   function render() {
     const active = document.activeElement, hadQ = active && active.id === 'q', pos = hadQ ? active.selectionStart : 0;
     const t = TITLES[view];
+    const qBefore = new Map($$('.queue .qrow[data-key]').map(el => [el.dataset.key, el.getBoundingClientRect().top]));
     $('#view').innerHTML = (t ? `<header class="page-head"><div class="t"><div class="eyebrow">${t[1]}</div><h1>${t[0]}</h1></div></header>` : '') + views[view]();
     $$('.side button[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === view));
     if (view === 'stores') placeMap();
     if (drawer) $$(`[data-open="${drawer.kind}:${drawer.id}"]`).forEach(x => x.classList.add('sel'));
     if (hadQ && $('#q')) { $('#q').focus(); $('#q').setSelectionRange(pos, pos); }
+    if (qBefore.size) flipQueue(qBefore);
   }
 
   function storeGeo() {
@@ -745,6 +807,7 @@
     if (res.tier === 'block') { toast(`${tierBadge('blocked')} ${esc(res.output)}`, 'bad'); await load(); return; }
     if (!res.ok) { toast(`<b>Not done.</b> ${esc(res.output)}`, 'bad'); return; }
     toast(`${tierBadge(res.tier === 'approve' ? 'approved' : res.tier)} ${esc(res.output).replace(/\n/g, '<br>')}`);
+    qLastActor = 'you';
     await load();
   }
   function confirmModal(command, summary) {
@@ -838,6 +901,7 @@
   }
   async function post(url, body) {
     setBusy(true);
+    qLastActor = 'agent';
     const typing = add('<span class="dots"><i></i><i></i><i></i></span>', 'typing');
     try {
       const res = await api(url, body);
