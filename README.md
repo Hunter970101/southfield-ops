@@ -1,5 +1,7 @@
 # Southfield Ops
 
+**English** · [中文](README.zh-CN.md) · [Case study / 案例复盘](docs/case-study.md)
+
 **An LLM operations agent that runs a wholesaler's back office from the team
 chat, with a person on the button for anything that moves goods or money.**
 
@@ -13,7 +15,8 @@ New Zealand wholesaler since November 2026, in a Telegram group, over Xero and
 a 3PL's warehouse API. The business, its customers and its data are replaced
 here by **Southfield Supply Co.**, a fictional drinks and snacks wholesaler. The
 code, the rules and the lessons are the real ones; [`docs/decisions/`](docs/decisions/)
-traces each rule to the production problem that caused it.
+traces each rule to the production problem that caused it, and the
+[case study](docs/case-study.md) tells the story of the first three weeks.
 
 **Live demo: <https://southfield-ops.onrender.com>** - the full dashboard and
 the agent, in English or Chinese, in a sandbox of your own. The agent runs on
@@ -73,17 +76,18 @@ receivables and stock update as the agent or the visitor works.
 
 ```
  chat ──► agent loop ──► policy.classify(command) ──┬─ read / free ──► ops tools ──► sandbox DB ◄── dashboard
-          (Claude or      │                         ├─ approve ──► approval card ──► Allow / Deny
-           scripted)      │                         └─ block ──► refusal back to the model
+          (Claude, OpenAI-│                         ├─ approve ──► approval card ──► Allow / Deny
+           compat, script)│                         └─ block ──► refusal back to the model
                           └── one tool: `run`, which takes one ops command
 ```
 
 | Path | What it is |
 |---|---|
 | [`ops/policy.py`](ops/policy.py) | **The approval gate.** Every command is classified *read / free / approve / block* before it runs. Pure and framework-free: production plugs it into the chat gateway's pre-tool hook, the demo calls it from its own loop. |
-| [`ops/agent.py`](ops/agent.py) | The agent loop. An approve-tier command pauses the turn - possibly for minutes, across HTTP requests - and resumes on Allow or Deny. Claude via the Messages API with one strict `run` tool, or the scripted brain. |
+| [`ops/agent.py`](ops/agent.py) | The agent loop. An approve-tier command pauses the turn - possibly for minutes, across HTTP requests - and resumes on Allow or Deny. Claude via the Messages API, any OpenAI-compatible API, or the scripted brain, all with one `run` tool. |
+| [`ops/eval.py`](ops/eval.py) | The model eval: 17 scenarios, one per decision record. |
 | [`ops/tools.py`](ops/tools.py) | The ops commands: orders, invoice (mock accounting), wms (mock 3PL), stock ledger. They refuse what is wrong on the facts: no confirmed address, not enough stock, an invoice not yet approved. |
-| [`server/app.py`](server/app.py) | FastAPI: per-visitor sandboxes, dashboard data, chat and approval endpoints, and the cost guard (messages per session and per IP, and a monthly spend ceiling past which the scripted brain takes over). |
+| [`server/app.py`](server/app.py) | FastAPI: per-visitor sandboxes, dashboard data, chat and approval endpoints, and the cost guard (messages per session, per IP and per day for the whole site, and a monthly ceiling on Claude spend; past any of them the scripted brain takes over). |
 | [`console/`](console/) | The dashboard: overview, pipeline board, store map, stock cover, receivables, and the agent's own log. Plain JS, no build step. |
 | [`data/generate.py`](data/generate.py) | Deterministic generator for the demo data. |
 | [`scripts/check_sensitive.py`](scripts/check_sensitive.py) | Fails the build if anything resembling the real business gets in. |
@@ -188,7 +192,7 @@ Behind a slow link to PyPI, add a mirror to the build, for example
 
 Deployment knobs: `SOUTHFIELD_MODEL` (default `claude-opus-5-5` for Anthropic, the preset's model otherwise),
 `SOUTHFIELD_EFFORT` (default `low`), `SOUTHFIELD_MONTHLY_USD` (default 20),
-`SOUTHFIELD_TURNS_PER_SESSION` (25), `SOUTHFIELD_TURNS_PER_IP_DAY` (60),
+`SOUTHFIELD_TURNS_PER_SESSION` (25), `SOUTHFIELD_TURNS_PER_IP_DAY` (60), `SOUTHFIELD_TURNS_PER_DAY` (200, the whole site),
 `SOUTHFIELD_BRAIN=scripted` to never call a model.
 
 ## License
