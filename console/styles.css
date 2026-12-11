@@ -331,12 +331,13 @@ tfoot td { border-bottom: 0; border-top: 1px solid var(--line); color: var(--tex
 .app.chat-open .chat { opacity: 1; transform: none; pointer-events: auto; }
 /* The agent's launcher is a small tab docked to the right edge: a glowing brain, with its label sliding out on hover. */
 .agent-fab { position: fixed; right: 0; bottom: 96px; z-index: 39; display: flex; align-items: center; gap: 0; height: 52px; padding: 0 12px 0 13px;
-  border: 1px solid rgba(255,255,255,.14); border-right: 0; border-radius: 14px 0 0 14px; background: #17181c; color: #fff; box-shadow: -6px 8px 24px rgba(23,24,28,.26); text-align: left;
+  border: 1px solid #40d6b4; border-right: 0; border-radius: 14px 0 0 14px; background: #17181c; color: #fff; box-shadow: -4px 6px 18px rgba(23,24,28,.3), 0 0 18px 6px rgba(64,214,180,.65); text-align: left; animation: tabglow 2.4s ease-in-out infinite;
   transition: opacity .18s ease, transform .2s ease, gap .2s ease, padding .2s ease; }
 .agent-fab:hover, .agent-fab:focus-visible { gap: 10px; padding-right: 18px; }
-.agent-fab .brain { width: 26px; height: 26px; flex: none; color: #7fd6c2; animation: think 3.2s ease-in-out infinite; }
-@keyframes think { 0%, 100% { filter: drop-shadow(0 0 0 rgba(79,184,161,0)); } 50% { filter: drop-shadow(0 0 6px rgba(79,184,161,.85)); } }
-@media (prefers-reduced-motion: reduce) { .agent-fab .brain { animation: none; } }
+.agent-fab .brain { width: 28px; height: 28px; flex: none; color: #8ff5dc; animation: think 2.4s ease-in-out infinite; }
+@keyframes tabglow { 0%, 100% { box-shadow: -4px 6px 18px rgba(23,24,28,.3), 0 0 10px 2px rgba(64,214,180,.45); } 50% { box-shadow: -4px 6px 18px rgba(23,24,28,.3), 0 0 30px 10px rgba(64,214,180,.85); } }
+@keyframes think { 0%, 100% { filter: drop-shadow(0 0 3px rgba(120,240,210,.7)); } 50% { filter: drop-shadow(0 0 10px rgba(150,255,225,1)); } }
+@media (prefers-reduced-motion: reduce) { .agent-fab, .agent-fab .brain { animation: none; } }
 .agent-fab .fab-label { max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width .22s ease, opacity .18s ease; }
 .agent-fab:hover .fab-label, .agent-fab:focus-visible .fab-label { max-width: 190px; opacity: 1; }
 .agent-fab b { display: block; font: 600 14px var(--display); }
