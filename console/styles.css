@@ -74,6 +74,29 @@ h1, h2, h3 { font-family: var(--display); }
 .side .badge-n:empty, .side .cnt:empty { display: none; }
 .side-foot { margin-top: auto; padding: 12px 8px 0; border-top: 1px solid var(--line-strong); display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--text-secondary); }
 .side-foot .row { display: flex; gap: 6px; }
+
+/* Desktop: the nav is a 64px icon rail that opens over the page on hover (or keyboard focus). */
+@media (min-width: 861px) {
+  .layout { grid-template-columns: 64px minmax(0, 1fr) 392px; }
+  .side { width: 64px; padding: 16px 10px; overflow: hidden; z-index: 30; white-space: nowrap;
+    transition: width .18s ease, box-shadow .18s ease; }
+  .side:hover, .side:has(:focus-visible) { width: 232px; box-shadow: 14px 0 36px rgba(23,24,28,.14); }
+  .side > button { padding: 9px 13px; position: relative; }
+  .logo { padding: 2px 7px 16px 7px; }
+  .side-foot { padding: 12px 0 0; }
+  .side-foot > span { white-space: normal; width: 200px; padding: 0 4px; }
+  .side:not(:hover, :has(:focus-visible)) > button { font-size: 0; }
+  .side:not(:hover, :has(:focus-visible)) .logo > span:last-child,
+  .side:not(:hover, :has(:focus-visible)) .cnt,
+  .side:not(:hover, :has(:focus-visible)) .side-foot > span { display: none; }
+  .side:not(:hover, :has(:focus-visible)) .badge-n { position: absolute; top: 2px; left: 28px; font-size: 10px; padding: 0 5px; }
+  .side:not(:hover, :has(:focus-visible)) .side-foot .row { flex-direction: column; }
+  .side:not(:hover, :has(:focus-visible)) .side-foot .ghost { font-size: 0; width: 44px; height: 36px; padding: 0; display: grid; place-items: center; }
+  .side-foot .ghost::before { font-size: 15px; line-height: 1; margin-right: 6px; }
+  .side:not(:hover, :has(:focus-visible)) .side-foot .ghost::before { margin: 0; }
+  #reset::before { content: "\21BA"; }
+  #repo-link::before { content: "</>"; font: 600 11px ui-monospace, monospace; }
+}
 .ghost { background: var(--surface-1); border: 1px solid var(--line-strong); border-radius: 7px; padding: 6px 10px; text-decoration: none; color: var(--text-primary); font-size: 12.5px; }
 .ghost:hover { border-color: var(--accent); color: var(--text-primary); }
 
@@ -290,7 +313,7 @@ tfoot td { border-bottom: 0; border-top: 1px solid var(--line); color: var(--tex
 .modal pre { background: var(--surface-3); border: 1px solid var(--grid); padding: 10px; border-radius: 9px; font-size: 12px; white-space: pre-wrap; max-height: 40vh; overflow: auto; }
 .modal .btns { display: flex; gap: 8px; margin-top: 14px; }
 
-.toasts { position: fixed; left: 244px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 70; max-width: min(460px, 70vw); }
+.toasts { position: fixed; left: 80px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 70; max-width: min(460px, 70vw); }
 .toast { background: var(--ink); color: var(--on-ink); border-radius: 10px; padding: 10px 14px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.2);
   animation: up .2s ease; transition: opacity .4s, transform .4s; }
 .toast.bad { background: var(--critical-text); color: #fff; }
@@ -348,22 +371,9 @@ tfoot td { border-bottom: 0; border-top: 1px solid var(--line); color: var(--tex
 /* ---------------------------------------------------------------- narrow screens */
 @media (max-width: 1180px) {
   .layout { grid-template-columns: 64px minmax(0, 1fr) 340px; }
-  .side { padding: 16px 8px; }
-  .side > button { font-size: 0; justify-content: center; position: relative; }
-  .logo > span:last-child { display: none; }
-  .logo { padding: 2px 0 14px; justify-content: center; }
-  .side .cnt, .side-foot > span { display: none; }
-  .side .badge-n { position: absolute; top: 2px; right: 2px; font-size: 10px; padding: 0 5px; }
-  .side-foot { padding: 10px 0 0; align-items: center; }
-  .side-foot .row { flex-direction: column; align-items: center; }
-  .side-foot .ghost { font-size: 0; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; }
-  .side-foot .ghost::before { font-size: 15px; line-height: 1; }
-  #reset::before { content: "\21BA"; }
-  #repo-link::before { content: "</>"; font: 600 11px ui-monospace, monospace; }
   .qtag { display: none; }
   .qamt { width: auto; }
   .drawer { right: 340px; width: min(520px, calc(100% - 404px)); min-width: 0; }
-  .toasts { left: 80px; }
 }
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; }
