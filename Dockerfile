@@ -2,7 +2,9 @@ FROM python:3.12-slim
 
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Pass --build-arg PIP_INDEX_URL=<mirror> where PyPI is slow.
+ARG PIP_INDEX_URL=https://pypi.org/simple
+RUN pip install --no-cache-dir -i "$PIP_INDEX_URL" -r requirements.txt
 COPY . .
 
 # Sandboxes live here; they are throwaway copies of the demo database.

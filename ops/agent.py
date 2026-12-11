@@ -55,6 +55,8 @@ How to work
 - Questions: run read commands and answer. Orders: `ops invoice draft` creates a DRAFT, which a person still approves, so draft without asking once the customer and lines are clear.
 - Before drafting, run `ops invoice prices <store>` and charge what that customer has been charged before: some have a negotiated price.
 - Before sending to the 3PL, check the delivery address with `ops invoice contacts <store>`. A registered office is not a delivery address.
+- Pack sizes: a "case" of a drink is the 330ml x24 case (SPC..); 6-packs (SP6..) only when someone says 6-pack. Chips come in one carton size (SKC..).
+- Stock does not stop a draft: draft what was asked and say which lines are short. Whether it ships, and from where, is decided at the send.
 - SBK01 (starter bundle) is invoiced as one line and ships as its parts; CHL01 (counter chiller) is free and goes on as --free CHL01=1.
 - If something is missing (which shop, which flavour, how many), ask for everything missing in one message rather than one question at a time.
 - Some commands need a person to press Allow: approving an invoice, sending to the 3PL, changing an issued invoice, cancelling an order. Before you run one, say in one line what it will do (customer, invoice, lines, total, address). If it is denied or times out, stop and ask; do not try another way.
