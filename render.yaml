@@ -1,6 +1,8 @@
 # Render Blueprint for the public demo: Dashboard -> New -> Blueprint -> this repository.
-# The demo runs the scripted stand-in only: no model key is set, and SOUTHFIELD_BRAIN pins it.
-# To try a real model, run it yourself with your own key (see README).
+# The agent runs on Qwen through Alibaba Cloud Model Studio (international site). The key is
+# not in this file: set SOUTHFIELD_API_KEY in the service's Environment page. Without it the
+# scripted stand-in answers. Cost is capped per session, per IP and per day across the site
+# (server/app.py); set a spending limit in the provider's console as the backstop.
 services:
   - type: web
     name: southfield-ops
@@ -11,6 +13,18 @@ services:
     autoDeploy: true
     envVars:
       - key: SOUTHFIELD_BRAIN
-        value: scripted
+        value: auto            # replaces the earlier `scripted` pin; anything but `scripted` lets the model run
+      - key: SOUTHFIELD_PROVIDER
+        value: qwen-intl
+      - key: SOUTHFIELD_MODEL
+        value: qwen3.8-flash
+      - key: SOUTHFIELD_API_KEY
+        sync: false            # entered by hand in the dashboard, never committed
+      - key: SOUTHFIELD_TURNS_PER_DAY
+        value: "200"
+      - key: SOUTHFIELD_TURNS_PER_SESSION
+        value: "25"
+      - key: SOUTHFIELD_TURNS_PER_IP_DAY
+        value: "40"
       - key: SOUTHFIELD_VAR
         value: /tmp/southfield

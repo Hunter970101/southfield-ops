@@ -84,3 +84,24 @@ def test_store_edit_and_address_confirmation(client):
     unconfirmed = next(x['id'] for x in s['stores'] if client.get('/api/store/' + x['id']).json()['store']['registered_address'])
     client.post('/api/store/' + unconfirmed, json={'confirm_address': True})
     assert client.get('/api/store/' + unconfirmed).json()['store']['registered_address'] == ''
+
+
+def test_site_wide_daily_cap_falls_back_to_the_script(client, monkeypatch):
+    import server.app as app_module
+    from ops import agent
+
+    class Echo:
+        name, label = 'model', 'fake-model'
+
+        def respond(self, messages, lang='en'):
+            return [{'type': 'text', 'text': 'model says hi'}], 'end_turn'
+
+    monkeypatch.setattr(app_module, 'TURNS_PER_DAY', 2)
+    monkeypatch.setattr(agent, 'make_brain', lambda spend=None, env=None: Echo())
+    client.post('/api/reset', json={})
+    assert client.get('/api/state').json()['session']['brain_label'] == 'fake-model'
+    texts = [client.post('/api/chat', json={'text': 'hi'}).json()['events'][-1]['text'] for _ in range(3)]
+    assert texts[:2] == ['model says hi', 'model says hi'] and texts[2] != 'model says hi'
+    assert client.get('/api/state').json()['session']['brain'] == 'scripted'
+    client.post('/api/reset', json={})                    # a new session the same day stays on the script
+    assert client.get('/api/state').json()['session']['brain'] == 'scripted'

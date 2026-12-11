@@ -15,11 +15,13 @@ here by **Southfield Supply Co.**, a fictional drinks and snacks wholesaler. The
 code, the rules and the lessons are the real ones; [`docs/decisions/`](docs/decisions/)
 traces each rule to the production problem that caused it.
 
-**Live demo: <https://southfield-ops.onrender.com>** - the full dashboard with
-the scripted agent, in English or Chinese, in a sandbox of your own. It runs on
-Render's free plan, so the first visit outside the daytime keep-alive can take
-about a minute to wake. To put a real model behind it, run it yourself with
-your own key (below).
+**Live demo: <https://southfield-ops.onrender.com>** - the full dashboard and
+the agent, in English or Chinese, in a sandbox of your own. The agent runs on
+Qwen (qwen3.8-flash) through the same harness, with a daily cap for the whole
+site; past it, or if the model is unavailable, the scripted stand-in takes
+over and the badge in the chat says so. It runs on Render's free plan, so the
+first visit outside the daytime keep-alive can take about a minute to wake.
+To try another model, run it yourself with your own key (below).
 
 ## Try it
 

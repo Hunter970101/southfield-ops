@@ -3,9 +3,12 @@ The web demo: the dashboard, and the agent in a chat panel beside it.
 
 Each visitor gets a sandbox - a private copy of the demo database - keyed by
 a cookie, so the agent's work shows on that visitor's dashboard only and the
-demo resets itself. Cost is bounded three ways: messages per session,
-messages per IP per day, and a monthly spend ceiling across the whole site;
-past any of them the visitor gets the scripted brain instead of the model.
+demo resets itself. Cost is bounded four ways: messages per session,
+messages per IP per day, model messages per day across the whole site (any
+provider), and a monthly spend ceiling for the Claude API; past any of them
+the visitor gets the scripted brain instead of the model. The provider's own
+spending limit is the backstop: these counters live in memory and restart
+with the server.
 
     uvicorn server.app:app --reload
 """
@@ -33,6 +36,7 @@ SESSION_TTL = 6 * 3600
 MAX_SESSIONS = 300
 TURNS_PER_SESSION = int(os.environ.get('SOUTHFIELD_TURNS_PER_SESSION', 25))
 TURNS_PER_IP_DAY = int(os.environ.get('SOUTHFIELD_TURNS_PER_IP_DAY', 60))
+TURNS_PER_DAY = int(os.environ.get('SOUTHFIELD_TURNS_PER_DAY', 200))   # model messages, whole site
 MONTHLY_USD = float(os.environ.get('SOUTHFIELD_MONTHLY_USD', 20))
 PRICE = {'claude-opus-5-5': (4.0, 20.0), 'claude-sonnet-5-5': (2.0, 10.0), 'claude-haiku-5-5': (0.10, 0.50)}
 
@@ -40,6 +44,7 @@ app = FastAPI(title='Southfield Ops demo', docs_url=None, redoc_url=None)
 _sessions = {}
 _locks = defaultdict(threading.Lock)
 _ip_turns = defaultdict(int)
+_day_turns = defaultdict(int)
 _spend_lock = threading.Lock()
 
 
@@ -72,7 +77,7 @@ def record_spend(usage):
 def brain_for(ip):
     # The spend ceiling counts the Claude API only; with another provider the key is the
     # operator's own and their provider's limits apply. The message limits apply to every model.
-    if _ip_turns[(ip, date.today())] >= TURNS_PER_IP_DAY:
+    if _ip_turns[(ip, date.today())] >= TURNS_PER_IP_DAY or _day_turns[date.today()] >= TURNS_PER_DAY:
         return agent.ScriptedBrain()
     brain = agent.make_brain(spend=record_spend)
     if brain.name == 'claude' and spent() >= MONTHLY_USD:
@@ -256,9 +261,12 @@ async def api_chat(request: Request, response: Response):
     s.lang = 'zh' if str(body.get('lang', '')).lower().startswith('zh') else 'en'
     ip = client_ip(request)
     _ip_turns[(ip, date.today())] += 1
-    if s.brain.name != 'scripted' and (_ip_turns[(ip, date.today())] > TURNS_PER_IP_DAY
-                                       or (s.brain.name == 'claude' and spent() >= MONTHLY_USD)):
-        s.brain = agent.ScriptedBrain()
+    if s.brain.name != 'scripted':
+        if (_ip_turns[(ip, date.today())] > TURNS_PER_IP_DAY or _day_turns[date.today()] >= TURNS_PER_DAY
+                or (s.brain.name == 'claude' and spent() >= MONTHLY_USD)):
+            s.brain = agent.ScriptedBrain()
+        else:
+            _day_turns[date.today()] += 1
     return _run(s, lambda con: agent.send(s, text, con))
 
 
