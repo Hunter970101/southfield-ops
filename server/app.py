@@ -22,7 +22,9 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from ops import agent, db, policy, tools
+from ops import agent, db, env, policy, tools
+
+env.load()
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VAR = os.environ.get('SOUTHFIELD_VAR', os.path.join(ROOT, 'var'))
@@ -68,9 +70,14 @@ def record_spend(usage):
 
 
 def brain_for(ip):
-    if spent() >= MONTHLY_USD or _ip_turns[(ip, date.today())] >= TURNS_PER_IP_DAY:
+    # The spend ceiling counts the Claude API only; with another provider the key is the
+    # operator's own and their provider's limits apply. The message limits apply to every model.
+    if _ip_turns[(ip, date.today())] >= TURNS_PER_IP_DAY:
         return agent.ScriptedBrain()
-    return agent.make_brain(spend=record_spend)
+    brain = agent.make_brain(spend=record_spend)
+    if brain.name == 'claude' and spent() >= MONTHLY_USD:
+        return agent.ScriptedBrain()
+    return brain
 
 
 # --------------------------------------------------------------- sandboxes
@@ -225,7 +232,7 @@ def api_state(request: Request, response: Response):
         data = state(con)
     finally:
         con.close()
-    data['session'] = {'brain': s.brain.name, 'turns_left': max(0, TURNS_PER_SESSION - s.user_turns),
+    data['session'] = {'brain': s.brain.name, 'brain_label': getattr(s.brain, 'label', s.brain.name), 'turns_left': max(0, TURNS_PER_SESSION - s.user_turns),
                        'pending': _pending(s)}
     return data
 
@@ -246,9 +253,11 @@ async def api_chat(request: Request, response: Response):
     if s.user_turns >= TURNS_PER_SESSION:
         return JSONResponse({'events': [{'type': 'error', 'text': 'This demo session has used its %d messages. '
                                          'Press Reset to start a new one.' % TURNS_PER_SESSION}]})
+    s.lang = 'zh' if str(body.get('lang', '')).lower().startswith('zh') else 'en'
     ip = client_ip(request)
     _ip_turns[(ip, date.today())] += 1
-    if s.brain.name == 'claude' and (spent() >= MONTHLY_USD or _ip_turns[(ip, date.today())] > TURNS_PER_IP_DAY):
+    if s.brain.name != 'scripted' and (_ip_turns[(ip, date.today())] > TURNS_PER_IP_DAY
+                                       or (s.brain.name == 'claude' and spent() >= MONTHLY_USD)):
         s.brain = agent.ScriptedBrain()
     return _run(s, lambda con: agent.send(s, text, con))
 

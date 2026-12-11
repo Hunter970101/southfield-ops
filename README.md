@@ -23,9 +23,21 @@ pip install -r requirements-dev.txt
 uvicorn server.app:app --port 8787                     # open http://localhost:8787
 ```
 
-With `ANTHROPIC_API_KEY` set, Claude drives the chat. Without it, a small
-scripted stand-in drives the same tools, gate and approval cards, so the whole
-flow works offline and costs nothing. Things to try:
+Without a model key, a small scripted stand-in (English and Chinese) drives the
+same tools, gate and approval cards, so the whole flow works offline and costs
+nothing. To put a real model behind the chat, bring your own key in a `.env`
+file next to this README (git ignores it):
+
+```bash
+SOUTHFIELD_PROVIDER=qwen          # or deepseek, qwen-intl, openai, anthropic
+SOUTHFIELD_API_KEY=sk-...
+# SOUTHFIELD_MODEL=qwen-max       # optional: overrides the preset's model
+# SOUTHFIELD_BASE_URL=https://... # any other OpenAI-compatible API (Kimi, GLM, ...)
+```
+
+`python scripts/check_model.py` checks the key and that the model can call the
+agent's tool. The harness - the tool, the approval gate, the sandbox and the
+system prompt - stays the same whichever model is behind it. Things to try:
 
 - *"Order for Marigold Mini Mart: 3 cases of lemon, 2 cartons of salt and vinegar chips"* -
   the agent checks what this customer has paid before (they have a negotiated

@@ -7,7 +7,8 @@ COPY . .
 
 # Sandboxes live here; they are throwaway copies of the demo database.
 ENV SOUTHFIELD_VAR=/tmp/southfield
-# Set ANTHROPIC_API_KEY at deploy time to let Claude drive the chat; without it
-# the scripted stand-in does. SOUTHFIELD_MONTHLY_USD caps model spend (default 20).
+# Without a model key the scripted stand-in drives the chat. To use a model, pass
+# SOUTHFIELD_PROVIDER and SOUTHFIELD_API_KEY at run time, e.g. docker run --env-file .env
+# (see README). SOUTHFIELD_MONTHLY_USD caps Claude API spend (default 20).
 EXPOSE 8080
 CMD ["uvicorn", "server.app:app", "--host", "0.0.0.0", "--port", "8080", "--proxy-headers"]

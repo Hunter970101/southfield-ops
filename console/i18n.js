@@ -116,6 +116,7 @@
     [/^(\$[\d,.]+) overdue$/, (m, a) => `逾期 ${a}`],
     [/^(\d+) asked a person · (\d+) blocked$/, (m, a, b) => `${a} 次问人 · ${b} 次被拦`],
     [/^Show all (\d+) →$/, (m, n) => `显示全部 ${n} 条 →`],
+    [/^Answers come from the model configured on the server: (.+)$/, (m, a) => `回答来自服务器上配置的模型：${a}`],
     [/^Where the (\d+) open orders are$/, (m, n) => `${n} 张未完成订单在哪个阶段`],
     [/^Draft from (.+?)(?:'s)? request · (\d+) lines? · (.+)$/, (m, who, n, sub) => `${who === 'a' ? '' : who + ' 提的'}请求生成的草稿 · ${n} 行 · ${sub}`],
     [/^Approved · ships from (\S+) by (\S+) · (.+)$/, (m, wh, how, sub) => `已批准 · 从${w(wh)}${w(how)}发货 · ${sub}`],

@@ -64,8 +64,8 @@
 
   function header() {
     const b = data.session.brain;
-    $('#brain').textContent = b === 'claude' ? 'Claude' : 'Scripted demo';
-    $('#brain').title = b === 'claude' ? 'Answers come from the Claude API.'
+    $('#brain').textContent = b === 'scripted' ? 'Scripted demo' : (data.session.brain_label || b);
+    $('#brain').title = b !== 'scripted' ? 'Answers come from the model configured on the server: ' + (data.session.brain_label || b)
       : 'No model key configured, or the demo budget is used up: a scripted stand-in drives the same tools and approval gate.';
     $('#turns').textContent = data.session.turns_left + ' left';
     $('#n-today').textContent = queueItems().length || '';
@@ -824,7 +824,7 @@
     $('#examples')?.remove();
     add(esc(text), 'msg user');
     $('#input').value = '';
-    await post('/api/chat', { text });
+    await post('/api/chat', { text, lang: document.documentElement.lang === 'zh-CN' ? 'zh' : 'en' });
   }
   const app = $('.app');
   const chatOpen = () => app.classList.contains('chat-open');
@@ -892,9 +892,8 @@
   try { if (localStorage.getItem('sf-chat') === '1') app.classList.add('chat-open'); } catch (e) { /* private mode */ }
   $('#chat-form').addEventListener('submit', e => { e.preventDefault(); send($('#input').value); });
   $('#input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send($('#input').value); } });
-  // The example prompts keep their English text to send: the scripted agent reads English, whatever language the page shows.
-  $$('#examples button').forEach(b => { b.dataset.en = b.textContent; });
-  $('#examples').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') send(e.target.dataset.en || e.target.textContent); });
+  // The example prompts send what they show: the scripted agent reads English and Chinese.
+  $('#examples').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') send(e.target.textContent); });
   window.addEventListener('sf-lang', () => { if (!data) return; header(); render(); if (drawer) openDrawer(drawer.kind, drawer.id, true); });
   $$('.side button[data-view]').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
   $('#reset').addEventListener('click', async () => { await api('/api/reset', {}); location.hash = ''; location.reload(); });
