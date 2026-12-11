@@ -392,8 +392,8 @@ class OpenAICompatBrain:
 # Any other OpenAI-compatible API works with SOUTHFIELD_BASE_URL and SOUTHFIELD_MODEL.
 PRESETS = {
     'deepseek': ('https://api.deepseek.com/v1', 'deepseek-chat'),
-    'qwen': ('https://dashscope.aliyuncs.com/compatible-mode/v1', 'qwen-plus'),
-    'qwen-intl': ('https://dashscope-intl.aliyuncs.com/compatible-mode/v1', 'qwen-plus'),
+    'qwen': ('https://dashscope.aliyuncs.com/compatible-mode/v1', 'qwen3.8-max'),
+    'qwen-intl': ('https://dashscope-intl.aliyuncs.com/compatible-mode/v1', 'qwen3.8-max'),
     'openai': ('https://api.openai.com/v1', None),
 }
 

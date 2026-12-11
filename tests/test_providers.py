@@ -85,7 +85,7 @@ def test_brain_repr_never_shows_the_key():
 
 @pytest.mark.parametrize('environ, kind, label', [
     ({}, 'scripted', 'scripted'),
-    ({'SOUTHFIELD_PROVIDER': 'qwen', 'SOUTHFIELD_API_KEY': 'k'}, 'model', 'qwen-plus'),
+    ({'SOUTHFIELD_PROVIDER': 'qwen', 'SOUTHFIELD_API_KEY': 'k'}, 'model', 'qwen3.8-max'),
     ({'SOUTHFIELD_PROVIDER': 'deepseek', 'SOUTHFIELD_API_KEY': 'k'}, 'model', 'deepseek-chat'),
     ({'SOUTHFIELD_PROVIDER': 'qwen', 'SOUTHFIELD_API_KEY': 'k', 'SOUTHFIELD_MODEL': 'qwen-max'}, 'model', 'qwen-max'),
     ({'SOUTHFIELD_PROVIDER': 'kimi', 'SOUTHFIELD_API_KEY': 'k', 'SOUTHFIELD_BASE_URL': 'https://api.moonshot.cn/v1',

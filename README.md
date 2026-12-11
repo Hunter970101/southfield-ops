@@ -29,9 +29,9 @@ nothing. To put a real model behind the chat, bring your own key in a `.env`
 file next to this README (git ignores it):
 
 ```bash
-SOUTHFIELD_PROVIDER=qwen          # or deepseek, qwen-intl, openai, anthropic
+SOUTHFIELD_PROVIDER=qwen          # or qwen-intl, deepseek, openai, anthropic
 SOUTHFIELD_API_KEY=sk-...
-# SOUTHFIELD_MODEL=qwen-max       # optional: overrides the preset's model
+# SOUTHFIELD_MODEL=qwen4-max      # optional: overrides the preset's model (qwen3.8-max)
 # SOUTHFIELD_BASE_URL=https://... # any other OpenAI-compatible API (Kimi, GLM, ...)
 ```
 
