@@ -347,15 +347,22 @@ tfoot td { border-bottom: 0; border-top: 1px solid var(--line); color: var(--tex
 
 /* ---------------------------------------------------------------- narrow screens */
 @media (max-width: 1180px) {
-  .layout { grid-template-columns: 64px minmax(0, 1fr) 360px; }
+  .layout { grid-template-columns: 64px minmax(0, 1fr) 340px; }
   .side { padding: 16px 8px; }
-  .logo span:last-child, .side > button { font-size: 0; }
-  .logo { padding: 2px 4px 14px; justify-content: center; }
-  .side > button { justify-content: center; }
-  .side .cnt, .side .badge-n, .side-foot span { display: none; }
-  .side-foot .row { flex-direction: column; }
-  .side-foot .ghost { font-size: 11px; padding: 5px 4px; text-align: center; }
-  .drawer { right: 360px; width: min(520px, calc(100% - 424px)); min-width: 0; }
+  .side > button { font-size: 0; justify-content: center; position: relative; }
+  .logo > span:last-child { display: none; }
+  .logo { padding: 2px 0 14px; justify-content: center; }
+  .side .cnt, .side-foot > span { display: none; }
+  .side .badge-n { position: absolute; top: 2px; right: 2px; font-size: 10px; padding: 0 5px; }
+  .side-foot { padding: 10px 0 0; align-items: center; }
+  .side-foot .row { flex-direction: column; align-items: center; }
+  .side-foot .ghost { font-size: 0; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; }
+  .side-foot .ghost::before { font-size: 15px; line-height: 1; }
+  #reset::before { content: "\21BA"; }
+  #repo-link::before { content: "</>"; font: 600 11px ui-monospace, monospace; }
+  .qtag { display: none; }
+  .qamt { width: auto; }
+  .drawer { right: 340px; width: min(520px, calc(100% - 404px)); min-width: 0; }
   .toasts { left: 80px; }
 }
 @media (max-width: 860px) {
