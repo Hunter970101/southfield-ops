@@ -5,7 +5,7 @@
 Before the chat agent existed, the owner worked the order pipeline with an
 assistant that kept a to-do list between sessions: invoices to chase, stock
 transfers to book, dispatches to confirm. In October 2026 that list caused its
-own problem. The assistant kept reminding the owner of things he had already
+own problem. The assistant kept reminding the owner of things they had already
 done, because the list was only updated when someone remembered to update it.
 
 On 20 October the owner said it plainly: when the warehouse has shipped
