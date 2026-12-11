@@ -3,12 +3,13 @@
 # Zealand (NZDT, UTC+13), which also covers the working day in China - ping it
 # every 10 minutes so the first visitor does not wait. The URL is the
 # repository variable DEMO_URL; with no variable set, this does nothing.
-# GitHub pauses scheduled workflows after 60 days without a commit.
+# GitHub pauses scheduled workflows after 60 days without a commit. The
+# minutes start at :03 because runs due on the hour are often dropped under load.
 name: keep-alive
 on:
   schedule:
-    - cron: '*/10 18-23 * * *'
-    - cron: '*/10 0-9 * * *'
+    - cron: '3-59/10 18-23 * * *'
+    - cron: '3-59/10 0-9 * * *'
   workflow_dispatch:
 jobs:
   ping:
