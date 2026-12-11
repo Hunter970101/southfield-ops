@@ -4,47 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Southfield Ops - an LLM operations agent with a human on the button</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="/static/styles.css">
+<link rel="stylesheet" href="/static/styles.css?v=4">
 </head>
 <body>
 <div class="viz-root app">
-  <header class="top">
-    <div class="brand">
-      <strong>Southfield Ops</strong>
-      <span class="muted">Southfield Supply Co. &middot; fictional drinks &amp; snacks wholesaler, real NZ suburbs</span>
-    </div>
-    <div class="top-right">
-      <span id="brain" class="badge" title="Which brain answers the chat"></span>
-      <button id="reset" class="ghost" title="Throw this sandbox away and start a fresh one">Reset demo</button>
-      <a class="ghost" href="https://github.com/" id="repo-link" target="_blank" rel="noopener">Code</a>
-    </div>
-  </header>
-
   <main class="layout">
+    <nav class="side" aria-label="Sections">
+      <div class="logo"><span class="mark">S</span><span><strong>Southfield Ops</strong><small>Drinks &amp; snacks wholesale &middot; demo</small></span></div>
+      <button data-view="overview" class="on"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>Today<span class="badge-n" id="n-today"></span></button>
+      <button data-view="pipeline"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="3" height="10" rx="1"/><rect x="6.5" y="3" width="3" height="7" rx="1"/><rect x="11" y="3" width="3" height="4" rx="1"/></svg>Pipeline<span class="cnt" id="n-pipeline"></span></button>
+      <button data-view="orders"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h6"/></svg>Orders</button>
+      <button data-view="stores"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s4.5-4 4.5-7.5a4.5 4.5 0 0 0-9 0C3.5 10 8 14 8 14z"/><circle cx="8" cy="6.5" r="1.5"/></svg>Stores</button>
+      <button data-view="stock"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5 8 2.5 13.5 5v6L8 13.5 2.5 11z"/><path d="M2.5 5 8 7.5 13.5 5M8 7.5v6"/></svg>Stock<span class="cnt warn" id="n-stock"></span></button>
+      <button data-view="receivables"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4" width="12" height="8" rx="1.5"/><circle cx="8" cy="8" r="1.8"/></svg>Money owed<span class="cnt bad" id="n-money"></span></button>
+      <button data-view="agent"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 3 4v4c0 3 2.2 5 5 6 2.8-1 5-3 5-6V4z"/></svg>Approval log</button>
+      <div class="side-foot">
+        <span>Fictional business, real NZ suburbs. Your sandbox is private and resets after a few hours.</span>
+        <div class="row"><button id="reset" class="ghost" title="Throw this sandbox away and start a fresh one">Reset demo</button>
+        <a class="ghost" href="https://github.com/" id="repo-link" target="_blank" rel="noopener">Code</a></div>
+      </div>
+    </nav>
+
     <section class="board">
-      <nav class="tabs" role="tablist">
-        <button role="tab" data-view="overview" class="on">Overview</button>
-        <button role="tab" data-view="pipeline">Pipeline</button>
-        <button role="tab" data-view="orders">Orders</button>
-        <button role="tab" data-view="stores">Stores</button>
-        <button role="tab" data-view="stock">Stock</button>
-        <button role="tab" data-view="receivables">Receivables</button>
-        <button role="tab" data-view="agent">Agent log</button>
-      </nav>
       <div id="view" class="view" aria-live="polite"></div>
     </section>
 
     <aside class="chat" aria-label="Chat with the operations agent">
       <div class="chat-head">
+        <span class="dot" aria-hidden="true"></span>
         <strong>Ops agent</strong>
+        <span id="brain" class="pill" title="Which brain answers the chat"></span>
         <span class="muted" id="turns"></span>
       </div>
       <div id="log" class="chat-log">
         <div class="msg sys">
           This is the team chat the agent works in. Ask it something, or give it an order.
           Anything that moves goods or money stops for <b>you</b> to press Allow - that is the point.
-          Your sandbox is private and resets after a few hours.
         </div>
         <div class="examples" id="examples">
           <button>Give me today's order report</button>
@@ -55,8 +53,8 @@
         </div>
       </div>
       <form id="chat-form" class="chat-form">
-        <textarea id="input" rows="2" placeholder="Message the agent... (Enter to send)" maxlength="2000"></textarea>
-        <button type="submit" id="send">Send</button>
+        <textarea id="input" rows="2" placeholder="Ask, or give it an order (Enter to send)" maxlength="2000" aria-label="Message the agent"></textarea>
+        <button type="submit" id="send" aria-label="Send"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
       </form>
     </aside>
   </main>
@@ -64,6 +62,6 @@
   <div id="toasts" class="toasts" aria-live="polite"></div>
 </div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="/static/app.js"></script>
+<script src="/static/app.js?v=4"></script>
 </body>
 </html>

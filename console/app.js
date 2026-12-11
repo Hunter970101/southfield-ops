@@ -27,6 +27,7 @@
   let drawer = null;            // {kind, id}
   let regionBy = {};
   const F = {                   // filters per view
+    overview: { q: '' },
     pipeline: { q: '', flag: 'all', region: 'all' },
     orders: { q: '', state: 'open', pay: 'all', region: 'all', month: '' },
     stores: { q: '', stage: 'all', rep: 'all', region: 'all' },
@@ -62,10 +63,14 @@
 
   function header() {
     const b = data.session.brain;
-    $('#brain').textContent = b === 'claude' ? 'Brain: Claude' : 'Brain: scripted demo';
+    $('#brain').textContent = b === 'claude' ? 'Claude' : 'Scripted demo';
     $('#brain').title = b === 'claude' ? 'Answers come from the Claude API.'
       : 'No model key configured, or the demo budget is used up: a scripted stand-in drives the same tools and approval gate.';
-    $('#turns').textContent = data.session.turns_left + ' messages left';
+    $('#turns').textContent = data.session.turns_left + ' left';
+    $('#n-today').textContent = queueItems().length || '';
+    $('#n-pipeline').textContent = data.kpis.open_orders || '';
+    $('#n-stock').textContent = data.kpis.low_stock ? data.kpis.low_stock + ' low' : '';
+    $('#n-money').textContent = data.kpis.overdue > 0 ? '$' + (data.kpis.overdue / 1000).toFixed(1) + 'k' : '';
   }
 
   /* ================================================================ tooltip + toast */
@@ -141,16 +146,16 @@
     let g = '';
     for (let v = 0; v <= top; v += step)
       g += `<line class="gridline" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v >= 1000 ? v / 1000 + 'k' : v}</text>`;
+    const best = rows.reduce((a, r) => r.invoiced > a.invoiced ? r : a, rows[0]);
     rows.forEach((r, i) => {
       const x = L + i * bw + 4, w = bw - 8, m = new Date(r.month + '-01T00:00:00');
       const label = m.toLocaleString('en-NZ', { month: 'short' });
       const t = `<b>${label} ${m.getFullYear()}${i === rows.length - 1 ? ' (to date)' : ''}</b><br>Invoiced ${money(r.invoiced)}<br>Paid so far ${money(r.paid)}<br>${r.orders} invoices<br><span class='muted'>Click to list them</span>`;
       g += `<g class="hit" data-go="orders" data-set="${jattr({ month: r.month, state: 'all' })}" data-tip="${esc(t)}">
         <rect x="${x - 3}" y="${T}" width="${w + 6}" height="${H - T - B}" fill="transparent"/>
-        <path class="bar" d="${roundTop(x, y(r.invoiced), w, y(0) - y(r.invoiced), 4)}" fill="var(--series-1)"/></g>`;
+        <path class="bar" d="${roundTop(x, y(r.invoiced), w, y(0) - y(r.invoiced), 4)}" fill="var(${r === best ? '--ramp-650' : '--ramp-350'})"/></g>`;
       g += `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle">${label}</text>`;
     });
-    const best = rows.reduce((a, r) => r.invoiced > a.invoiced ? r : a, rows[0]);
     [...new Set([best, rows[rows.length - 1]])].forEach(r => {
       const i = rows.indexOf(r), x = L + i * bw + bw / 2;
       g += `<text class="val" x="${x}" y="${y(r.invoiced) - 5}" text-anchor="middle">${money(r.invoiced)}</text>`;
@@ -227,7 +232,7 @@
     return f.join(' ');
   }
   function kpi(label, value, note, go, set, alert) {
-    return `<button class="card kpi${alert ? ' alert' : ''}" data-go="${go}" data-set="${jattr(set || {})}">
+    return `<button class="kpi${alert ? ' alert' : ''}" data-go="${go}" data-set="${jattr(set || {})}">
       <div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="note">${esc(note || '')}</div></button>`;
   }
 
@@ -237,38 +242,38 @@
       const k = data.kpis, a = data.agent.last30;
       const auto = (a.read || 0) + (a.free || 0), asked = (a.approved || 0) + (a.denied || 0) + (a.timed_out || 0);
       const low = data.stock.filter(s => s.status !== 'ok').sort((x, y) => (x.cover_days ?? 999) - (y.cover_days ?? 999));
-      const drafts = data.open_orders.filter(o => o.invoice_status === 'draft');
-      const ready = data.open_orders.filter(isReady);
-      const todo = [
-        drafts.length && { n: drafts.length, t: 'draft invoices waiting for a person to approve', go: 'pipeline', set: { flag: 'draft' } },
-        ready.length && { n: ready.length, t: 'approved invoices ready to send to the 3PL', go: 'pipeline', set: { flag: 'ready' } },
-        k.on_hold && { n: k.on_hold, t: 'orders on hold', go: 'pipeline', set: { flag: 'hold' } },
-        k.stuck && { n: k.stuck, t: 'stuck at the 3PL for more than two days', go: 'pipeline', set: { flag: 'stuck' }, bad: 1 },
-        low.length && { n: low.length, t: 'lines under two weeks of cover', go: 'stock', set: { status: 'low' } },
-        k.overdue > 0 && { n: money(k.overdue), t: 'overdue, across ' + data.receivables.filter(r => r.overdue > 0.005).length + ' shops', go: 'receivables', set: { bucket: 'all' } },
-      ].filter(Boolean);
+      const q = queueItems(), shown = qAll ? q : q.slice(0, 6);
+      const day = new Date(data.today + 'T00:00:00').toLocaleDateString('en-NZ', { weekday: 'long', day: 'numeric', month: 'long' });
+      const ramp = ['--ramp-250', '--ramp-350', '--ramp-450', '--ramp-550', '--ramp-650'];
       return `
-      <div class="grid kpis">
-        ${kpi('Open orders', k.open_orders, `${k.on_hold} on hold, ${k.stuck} stuck`, 'pipeline', { flag: 'all' })}
-        ${kpi('Invoiced, last 30 days', money(k.revenue_30d), 'incl GST', 'orders', { state: 'all', month: '' })}
+      <header class="page-head"><div class="t"><div class="eyebrow">${esc(day)}</div>
+        <h1>${q.length ? `${q.length} thing${q.length === 1 ? '' : 's'} need${q.length === 1 ? 's' : ''} a person today` : 'Nothing needs a person right now'}</h1></div>
+        ${search('overview', 'Search orders, shops, SKUs')}</header>
+      ${F.overview.q ? globalResults(F.overview.q) : ''}
+      <div class="strip">
+        ${kpi('Open orders', k.open_orders, `${k.on_hold} on hold · ${k.stuck} stuck`, 'pipeline', { flag: 'all' })}
+        ${kpi('Invoiced, 30 days', money(k.revenue_30d), 'incl GST', 'orders', { state: 'all', month: '' })}
         ${kpi('Owed to us', money(k.owed), `${money(k.overdue)} overdue`, 'receivables', { bucket: 'all' }, k.overdue > 0)}
-        ${kpi('Lines running low', k.low_stock, 'under two weeks of cover', 'stock', { status: 'low' }, k.low_stock > 0)}
-        ${kpi('Agent actions, 30 days', auto + asked, `${asked} needed a person, ${a.blocked || 0} blocked`, 'agent', { tier: 'all' })}
-        ${kpi('Active stores', k.active_stores, 'of ' + data.stores.length + ' on the map', 'stores', { stage: 'active' })}
+        ${kpi('Lines running low', k.low_stock, 'under 14 days of cover', 'stock', { status: 'low' })}
+        ${kpi('Agent, 30 days', auto + asked, `${asked} asked a person · ${a.blocked || 0} blocked`, 'agent', { tier: 'all' })}
       </div>
-      ${todo.length ? `<div class="card todo"><h3>Needs someone today</h3><div class="todo-list">${todo.map(t =>
-        `<button data-go="${t.go}" data-set="${jattr(t.set)}" class="${t.bad ? 'bad' : ''}"><b>${t.n}</b> ${t.t} <span class="arr">&rarr;</span></button>`).join('')}</div></div>` : ''}
+      <section class="queue" aria-label="Needs a person">
+        <div class="queue-head"><h2>Needs a person</h2><span>Anything that moves goods or money waits here for a yes. The buttons go through the same gate as the agent.</span></div>
+        ${shown.map(qrow).join('') || '<div class="queue-empty">All clear.</div>'}
+        ${q.length > 6 ? `<button class="queue-foot" data-qall>${qAll ? 'Show fewer' : `Show all ${q.length} &rarr;`}</button>` : ''}
+      </section>
       <div class="grid two">
-        <div class="card"><h3>Invoiced by month</h3><div class="sub">Invoice value incl GST. Click a month to list its orders.</div>${monthBars(data.revenue)}</div>
-        <div class="card"><h3>Open orders by stage</h3><div class="sub">Not yet seen delivered. Click a stage to list them.</div>
-          ${ordinalBars(OPEN.map(s => ({ label: STATE_LABEL[s], value: data.pipeline[s] || 0, attrs: `data-go="orders" data-set="${jattr({ state: s, month: '' })}"` })), v => v + ' orders')}
-          <div class="sub" style="margin-top:10px">Holds are flags, not stages: the work goes on around them.</div>
+        <div class="card"><h3>Invoiced by month</h3><div class="sub">Incl GST. Click a month to list its orders.</div>${monthBars(data.revenue)}</div>
+        <div class="card"><h3>Where the ${k.open_orders} open orders are</h3><div class="sub">From the accounting system and the 3PL, never typed in. Click a stage.</div>
+          <div class="stagebar">${OPEN.map((s, i) => `<button style="flex:${data.pipeline[s] || 0};background:var(${ramp[i]})" aria-label="${STATE_LABEL[s]}: ${data.pipeline[s] || 0}" data-tip="<b>${STATE_LABEL[s]}</b><br>${data.pipeline[s] || 0} orders" data-go="orders" data-set="${jattr({ state: s, month: '' })}"></button>`).join('')}</div>
+          <div class="stagenums">${OPEN.map(s => `<button data-go="orders" data-set="${jattr({ state: s, month: '' })}"><b>${data.pipeline[s] || 0}</b><span>${STATE_LABEL[s]}</span></button>`).join('')}</div>
+          <div class="sub" style="margin:14px 0 0">Holds are flags on top of a stage, so the work goes on around them.</div>
         </div>
-        <div class="card"><h3>Restock first</h3><div class="sub">Days of cover = on hand / last 30 days' sales, per warehouse; the worse one counts.</div>
-          <table class="rows"><thead><tr><th>SKU</th><th>Product</th><th class="num">Cover</th><th>Status</th></tr></thead><tbody>
-          ${low.slice(0, 7).map(s => `<tr data-open="sku:${s.sku}"><td>${s.sku}</td><td>${esc(s.name.replace('Southfield ', ''))}</td><td class="num">${s.cover_days ?? '-'}d</td><td>${stockStatus(s.status)}</td></tr>`).join('') || '<tr><td colspan="4">Nothing low.</td></tr>'}
+        <div class="card"><h3>Restock first</h3><div class="sub">Days of cover = on hand / last 30 days' sales; the worse warehouse counts.</div>
+          <table class="rows"><thead><tr><th>SKU</th><th>Product</th><th class="num">AKL</th><th class="num">CHC</th><th>Cover</th></tr></thead><tbody>
+          ${low.slice(0, 6).map(s => `<tr data-open="sku:${s.sku}"><td>${s.sku}</td><td>${esc(s.name.replace('Southfield ', ''))}</td><td class="num">${s.warehouses.Auckland.on_hand}</td><td class="num">${s.warehouses.Christchurch.on_hand}</td><td>${stockStatus(s.status)}</td></tr>`).join('') || '<tr><td colspan="5">Nothing low.</td></tr>'}
           </tbody></table></div>
-        <div class="card"><h3>What happened last</h3><div class="sub">Every command the agent or a person ran, and who said yes. Click one to open its order.</div>${agentTable(data.agent.recent.slice(0, 8))}</div>
+        <div class="card"><h3>What happened last</h3><div class="sub">Every command the agent or a person ran, and who said yes.</div>${agentTable(data.agent.recent.slice(0, 6))}</div>
       </div>`;
     },
 
@@ -389,7 +394,7 @@
       const out = e => (e.tier === 'approve' || e.tier === 'block') ? e.outcome : e.tier;
       const rows = data.agent.recent.filter(e => (f.tier === 'all' || out(e) === f.tier || (f.tier === 'denied' && out(e) === 'timed_out')) &&
         (f.who === 'all' || (f.who === 'person' ? e.actor === 'person' : e.actor !== 'person')) && has(f.q, e.command, e.by_who, e.order_id));
-      return `<div class="grid kpis">
+      return `<div class="strip">
         ${kpi('Ran without asking', (a.read || 0) + (a.free || 0), 'reads and low-risk writes', 'agent', { tier: 'free' })}
         ${kpi('Approved by a person', a.approved || 0, w ? 'median wait ' + Math.round(w / 60) + ' min' : '', 'agent', { tier: 'approved' })}
         ${kpi('Denied', a.denied || 0, 'stopped and asked instead', 'agent', { tier: 'denied' })}
@@ -411,6 +416,62 @@
     return data.stores.filter(s => (f.stage === 'all' || s.stage === f.stage || (f.stage === 'prospect' && isProspect(s))) &&
       (f.rep === 'all' || (s.rep || 'none') === f.rep) && (f.region === 'all' || s.region === f.region) && has(f.q, s.name, s.suburb, s.city, s.id));
   }
+
+  /* ---------------------------------------------------------------- the "needs a person" queue */
+  let qAll = false;
+  function queueItems() {
+    const items = [];
+    const lines = o => o.lines.length + ' line' + (o.lines.length === 1 ? '' : 's');
+    data.open_orders.filter(o => o.invoice_status === 'draft').forEach(o => items.push({
+      tag: 'Approve', open: 'order:' + o.id, title: `${o.invoice} · ${o.customer}`, amount: o.total,
+      sub: `Draft from ${o.requested_by ? o.requested_by + "'s" : 'a'} request · ${lines(o)} · ${o.suburb}`,
+      btn: `<button class="btn pri" data-cmd="ops invoice approve ${esc(o.invoice)}">Approve</button>` }));
+    data.open_orders.filter(isReady).forEach(o => items.push({
+      tag: 'Send', open: 'order:' + o.id, title: `${o.invoice} · ${o.customer}`, amount: o.total,
+      sub: `Approved · ships from ${o.warehouse} by ${o.method} · ${o.suburb}`,
+      btn: `<button class="btn pri" data-cmd="ops wms send ${esc(o.invoice)}">Send to 3PL</button>` }));
+    data.open_orders.filter(o => o.stuck).forEach(o => items.push({
+      tag: 'Stuck', cls: 'bad', open: 'order:' + o.id, title: `${o.invoice || o.id} · ${o.customer}`, amount: o.total,
+      sub: `At the 3PL more than two days, not picked${o.consignment ? ' · ' + o.consignment : ''}`,
+      btn: `<button class="btn" data-ask="What's happening with ${esc(o.invoice || o.id)} at the 3PL?">Ask agent</button>` }));
+    data.open_orders.filter(o => o.hold).forEach(o => items.push({
+      tag: 'On hold', cls: 'warn', open: 'order:' + o.id, title: `${o.invoice || o.id} · ${o.customer}`, amount: o.total,
+      sub: `${HOLD_LABEL[o.hold] || o.hold}${o.hold_note ? ': ' + o.hold_note : ''}`,
+      btn: `<button class="btn" data-open="order:${o.id}">Review</button>` }));
+    data.receivables.filter(r => r.overdue > 0.005 && r.pay_class !== 'consignment').slice(0, 3).forEach(r => {
+      const late = Math.round((new Date(data.today) - new Date(r.oldest_due)) / 864e5);
+      items.push({ tag: 'Overdue', cls: 'bad', open: 'store:' + r.store_id, title: `${r.name} · ${r.invoices} invoice${r.invoices === 1 ? '' : 's'}`,
+        amount: r.overdue, sub: `${PAY_LABEL[r.pay_class] || 'Customer'} · oldest due ${short(r.oldest_due)}, ${late} days late`,
+        btn: `<button class="btn" data-ask="What does ${esc(r.name)} owe us?">Ask agent</button>` });
+    });
+    data.stock.filter(s => s.status === 'out').forEach(s => items.push({
+      tag: 'Restock', cls: 'warn', open: 'sku:' + s.sku, title: `${s.sku} · ${s.name.replace('Southfield ', '')}`, amount: null,
+      sub: Object.entries(s.warehouses).map(([w, v]) => `${w} ${v.on_hand}`).join(' · ') + ` · ${s.warehouses.Auckland.sold30 + s.warehouses.Christchurch.sold30} sold in 30 days`,
+      btn: `<button class="btn" data-open="sku:${s.sku}">Open</button>` }));
+    return items;
+  }
+  function qrow(it) {
+    return `<div class="qrow" data-open="${it.open}"><span class="qtag ${it.cls || ''}">${it.tag}</span>
+      <div class="qmain"><b>${esc(it.title)}</b><span>${esc(it.sub)}</span></div>
+      <span class="qamt">${it.amount == null ? '' : money2(it.amount)}</span>${it.btn}</div>`;
+  }
+
+  // One search box on Today that finds orders, shops and SKUs at once.
+  function globalResults(q) {
+    const os = data.orders.filter(o => has(q, o.invoice, o.id, o.customer)).slice(0, 5);
+    const ss = data.stores.filter(s => has(q, s.name, s.suburb, s.id)).slice(0, 5);
+    const ks = data.stock.filter(s => has(q, s.sku, s.name, s.flavour)).slice(0, 5);
+    if (!os.length && !ss.length && !ks.length) return '<div class="card" style="margin-bottom:16px"><div class="empty">Nothing matches.</div></div>';
+    return `<div class="card" style="margin-bottom:16px"><table class="rows"><tbody>
+      ${os.map(o => `<tr data-open="order:${o.id}"><td><span class="chip">Order</span></td><td><b>${esc(o.invoice || o.id)}</b> ${esc(o.customer)}</td><td>${stateChip(o)}</td><td class="num">${money2(o.total)}</td></tr>`).join('')}
+      ${ss.map(s => `<tr data-open="store:${s.id}"><td><span class="chip">Shop</span></td><td><b>${esc(s.name)}</b> <span class="muted">${esc(s.suburb)}</span></td><td>${stageChip(s.stage)}</td><td class="num">${money(s.lifetime)}</td></tr>`).join('')}
+      ${ks.map(s => `<tr data-open="sku:${s.sku}"><td><span class="chip">SKU</span></td><td><b>${s.sku}</b> ${esc(s.name.replace('Southfield ', ''))}</td><td>${stockStatus(s.status)}</td><td class="num"></td></tr>`).join('')}
+      </tbody></table></div>`;
+  }
+
+  const TITLES = { pipeline: ['Pipeline', 'Every open order, by stage'], orders: ['Orders', 'Every order since June'],
+    stores: ['Stores', 'The shop network'], stock: ['Stock', 'Cover by warehouse'], receivables: ['Money owed', 'Who owes what, and how late'],
+    agent: ['Approval log', 'What ran, and who said yes'] };
 
   function nextStep(o) {
     const ref = o.invoice || o.id;
@@ -450,8 +511,9 @@
   let map = null, mapEl = null, lastFit = '';
   function render() {
     const active = document.activeElement, hadQ = active && active.id === 'q', pos = hadQ ? active.selectionStart : 0;
-    $('#view').innerHTML = views[view]();
-    $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+    const t = TITLES[view];
+    $('#view').innerHTML = (t ? `<header class="page-head"><div class="t"><div class="eyebrow">${t[1]}</div><h1>${t[0]}</h1></div></header>` : '') + views[view]();
+    $$('.side button[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === view));
     if (view === 'stores') placeMap();
     if (drawer) $$(`[data-open="${drawer.kind}:${drawer.id}"]`).forEach(x => x.classList.add('sel'));
     if (hadQ && $('#q')) { $('#q').focus(); $('#q').setSelectionRange(pos, pos); }
@@ -789,6 +851,7 @@
     const tog = t.closest('[data-toggle]');
     if (tog) { const f = $('#' + tog.dataset.toggle); f.hidden = !f.hidden; if (!f.hidden) $('input', f).focus(); return; }
     if (t.closest('[data-close]')) { closeDrawer(); return; }
+    if (t.closest('[data-qall]')) { qAll = !qAll; render(); return; }
     const f = t.closest('[data-f]');
     if (f) { const [v, k] = f.dataset.f.split('.'); F[v][k] = f.dataset.v; render(); return; }
     const so = t.closest('[data-sort]');
@@ -816,7 +879,7 @@
   $('#chat-form').addEventListener('submit', e => { e.preventDefault(); send($('#input').value); });
   $('#input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send($('#input').value); } });
   $('#examples').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') send(e.target.textContent); });
-  $$('.tabs button').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
+  $$('.side button[data-view]').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
   $('#reset').addEventListener('click', async () => { await api('/api/reset', {}); location.hash = ''; location.reload(); });
   window.addEventListener('hashchange', () => { const v = location.hash.slice(2); if (VIEWS.includes(v) && v !== view) go(v); });
 
