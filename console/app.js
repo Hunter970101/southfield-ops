@@ -765,6 +765,38 @@
   /* ================================================================ chat */
   const logEl = $('#log');
   const linkify = s => esc(s).replace(/\b(INV-\d{3,5}B?|O\d{4}-\d{2})\b/g, '<a href="#" data-open="order:$1">$1</a>');
+  // Models answer in Markdown. A small renderer for what they use in chat: paragraphs, bold, code,
+  // lists and tables. The text is escaped first, so nothing the model writes becomes markup of its own.
+  const ITEM = /^\s*([-*•]|\d+[.)])\s+/, ROW = /^\s*\|.*\|\s*$/, HEAD = /^#{1,4}\s+/;
+  const inline = s => s.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/\b(INV-\d{3,5}B?|O\d{4}-\d{2})\b/g, '<a href="#" data-open="order:$1">$1</a>');
+  function md(text) {
+    const lines = esc(text).split('\n'), out = [];
+    const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim()));
+    for (let i = 0; i < lines.length;) {
+      const l = lines[i];
+      if (ROW.test(l)) {
+        const rows = [];
+        while (i < lines.length && ROW.test(lines[i])) rows.push(lines[i++]);
+        const [head, ...body] = rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r));
+        out.push('<table class="md-t"><thead><tr>' + cells(head).map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>'
+          + body.map(r => '<tr>' + cells(r).map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table>');
+      } else if (ITEM.test(l)) {
+        const tag = /^\s*\d/.test(l) ? 'ol' : 'ul', items = [];
+        while (i < lines.length && ITEM.test(lines[i])) items.push(lines[i++].replace(ITEM, ''));
+        out.push(`<${tag}>` + items.map(x => `<li>${inline(x)}</li>`).join('') + `</${tag}>`);
+      } else if (HEAD.test(l)) {
+        out.push(`<p><b>${inline(l.replace(HEAD, ''))}</b></p>`); i++;
+      } else if (!l.trim()) {
+        i++;
+      } else {
+        const para = [];
+        while (i < lines.length && lines[i].trim() && !ROW.test(lines[i]) && !ITEM.test(lines[i]) && !HEAD.test(lines[i])) para.push(lines[i++]);
+        out.push(`<p>${inline(para.join('<br>'))}</p>`);
+      }
+    }
+    return out.join('');
+  }
   function add(html, cls) {
     const d = document.createElement('div');
     d.className = cls; d.innerHTML = html;
@@ -791,7 +823,7 @@
   }
   function show(events) {
     for (const e of events) {
-      if (e.type === 'text') add(linkify(e.text), 'msg bot');
+      if (e.type === 'text') add(md(e.text), 'msg bot md');
       else if (e.type === 'tool') toolEvent(e);
       else if (e.type === 'approval') approvalCard(e);
       else if (e.type === 'error') add(esc(e.text), 'msg err');

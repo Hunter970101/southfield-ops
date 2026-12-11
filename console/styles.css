@@ -356,6 +356,13 @@ tfoot td { border-bottom: 0; border-top: 1px solid var(--line); color: var(--tex
 .msg.user { align-self: flex-end; background: var(--ink); color: var(--on-ink); border-bottom-right-radius: 4px; }
 .msg.bot { align-self: flex-start; background: var(--surface-0); border-bottom-left-radius: 4px; }
 .msg.bot a { color: var(--accent); }
+/* .msg keeps pre-wrap: md() joins its blocks with no whitespace between tags, so spacing inside lines survives. */
+.msg.md p { margin: 0 0 6px; } .msg.md > :last-child { margin-bottom: 0; }
+.msg.md ul, .msg.md ol { margin: 2px 0 6px; padding-left: 20px; } .msg.md li { margin: 1px 0; }
+.msg.md code { font-size: 12px; background: var(--surface-1); padding: 1px 4px; border-radius: 4px; }
+.msg.md .md-t { display: block; overflow-x: auto; border-collapse: collapse; margin: 4px 0 8px; font-size: 12.5px; }
+.msg.md .md-t th, .msg.md .md-t td { padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.msg.md .md-t th { font-weight: 600; opacity: .75; }
 .msg.sys { white-space: normal; align-self: stretch; max-width: none; background: var(--surface-3); border: 1px solid var(--grid); color: var(--text-secondary); font-size: 12.5px; }
 .msg.err { align-self: stretch; max-width: none; color: var(--critical-text); background: var(--bad-soft); font-size: 12.5px; }
 .msg a, .tool a, .approval a { color: inherit; text-decoration: underline; }
