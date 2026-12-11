@@ -13,4 +13,5 @@ ENV SOUTHFIELD_VAR=/tmp/southfield
 # SOUTHFIELD_PROVIDER and SOUTHFIELD_API_KEY at run time, e.g. docker run --env-file .env
 # (see README). SOUTHFIELD_MONTHLY_USD caps Claude API spend (default 20).
 EXPOSE 8080
-CMD ["uvicorn", "server.app:app", "--host", "0.0.0.0", "--port", "8080", "--proxy-headers"]
+# Hosts such as Render pass the port in $PORT; 8080 otherwise.
+CMD ["sh", "-c", "exec uvicorn server.app:app --host 0.0.0.0 --port ${PORT:-8080} --proxy-headers --forwarded-allow-ips='*'"]

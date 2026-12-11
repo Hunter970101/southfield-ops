@@ -1,0 +1,16 @@
+# Render Blueprint for the public demo: Dashboard -> New -> Blueprint -> this repository.
+# The demo runs the scripted stand-in only: no model key is set, and SOUTHFIELD_BRAIN pins it.
+# To try a real model, run it yourself with your own key (see README).
+services:
+  - type: web
+    name: southfield-ops
+    runtime: docker
+    plan: free
+    region: singapore          # nearest Render region to both New Zealand and China
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: SOUTHFIELD_BRAIN
+        value: scripted
+      - key: SOUTHFIELD_VAR
+        value: /tmp/southfield
