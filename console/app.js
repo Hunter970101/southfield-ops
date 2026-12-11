@@ -779,6 +779,7 @@
     const card = add(`<div class="why">Needs your approval - this moves goods or money. You are the approver.</div>
       <pre>${linkify(p.summary || p.command)}</pre><div class="muted" style="font-size:11.5px">Runs exactly: <code>${esc(p.command)}</code></div>
       <div class="btns"><button class="btn allow">Allow once</button><button class="btn deny">Deny</button></div>`, 'approval');
+    openChat();
     $('.allow', card).onclick = () => decide(card, true);
     $('.deny', card).onclick = () => decide(card, false);
     setBusy(true, true);
@@ -801,6 +802,7 @@
     busy = b;
     $('#send').disabled = b; $('#input').disabled = b;
     $('#input').placeholder = waitingCard ? 'Answer the approval card first' : 'Message the agent... (Enter to send)';
+    $('#fab-badge').hidden = !waitingCard;
   }
   async function post(url, body) {
     setBusy(true);
@@ -824,12 +826,20 @@
     $('#input').value = '';
     await post('/api/chat', { text });
   }
+  const app = $('.app');
+  const chatOpen = () => app.classList.contains('chat-open');
+  function openChat() {
+    app.classList.add('chat-open'); try { localStorage.setItem('sf-chat', '1'); } catch (e) { /* private mode */ }
+    if (!$('#input').disabled) $('#input').focus();
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function closeChat() { app.classList.remove('chat-open'); try { localStorage.setItem('sf-chat', '0'); } catch (e) { /* private mode */ } $('#agent-fab').focus(); }
   function ask(text) {
+    openChat();
     const i = $('#input');
     if (i.disabled) { toast('Answer the approval card in the chat first.', 'bad'); return; }
     i.value = text; i.focus(); i.setSelectionRange(text.length, text.length);
     $('.chat').classList.remove('pulse'); void $('.chat').offsetWidth; $('.chat').classList.add('pulse');
-    if (innerWidth < 960) $('.chat').scrollIntoView({ behavior: 'smooth' });
   }
 
   /* ================================================================ wiring */
@@ -868,7 +878,7 @@
   document.addEventListener('keydown', e => {
     const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
     if (e.key === 'Escape') {
-      if ($('.modal-wrap')) $('.modal-wrap').remove(); else if (drawer) closeDrawer(); else if (typing) document.activeElement.blur();
+      if ($('.modal-wrap')) $('.modal-wrap').remove(); else if (chatOpen()) closeChat(); else if (drawer) closeDrawer(); else if (typing) document.activeElement.blur();
       return;
     }
     if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -877,6 +887,9 @@
     if (n >= 1 && n <= VIEWS.length) go(VIEWS[n - 1]);
   });
 
+  $('#agent-fab').addEventListener('click', openChat);
+  $('#chat-close').addEventListener('click', closeChat);
+  try { if (localStorage.getItem('sf-chat') === '1') app.classList.add('chat-open'); } catch (e) { /* private mode */ }
   $('#chat-form').addEventListener('submit', e => { e.preventDefault(); send($('#input').value); });
   $('#input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send($('#input').value); } });
   // The example prompts keep their English text to send: the scripted agent reads English, whatever language the page shows.

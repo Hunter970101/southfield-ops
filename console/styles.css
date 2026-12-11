@@ -77,7 +77,7 @@ h1, h2, h3 { font-family: var(--display); }
 
 /* Desktop: the nav is a 64px icon rail that opens over the page on hover (or keyboard focus). */
 @media (min-width: 861px) {
-  .layout { grid-template-columns: 64px minmax(0, 1fr) 392px; }
+  .layout { grid-template-columns: 64px minmax(0, 1fr); }
   .side { width: 64px; padding: 16px 10px; overflow: hidden; z-index: 30; white-space: nowrap;
     transition: width .18s ease, box-shadow .18s ease; }
   .side:hover, .side:has(:focus-visible) { width: 232px; box-shadow: 14px 0 36px rgba(23,24,28,.14); }
@@ -101,7 +101,7 @@ h1, h2, h3 { font-family: var(--display); }
 .ghost { background: var(--surface-1); border: 1px solid var(--line-strong); border-radius: 7px; padding: 6px 10px; text-decoration: none; color: var(--text-primary); font-size: 12.5px; }
 .ghost:hover { border-color: var(--accent); color: var(--text-primary); }
 
-.board { padding: 24px 32px 56px; min-width: 0; }
+.board { padding: 24px 32px 96px; min-width: 0; }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-bottom: 20px; }
 .page-head .t { margin-right: auto; }
 .page-head .eyebrow { font-size: 12.5px; color: var(--text-secondary); }
@@ -257,10 +257,11 @@ tfoot td { border-bottom: 0; border-top: 1px solid var(--line); color: var(--tex
 .btn.deny { flex: 1; min-height: 40px; }
 
 /* ---------------------------------------------------------------- drawer, modal, toast */
-.drawer { position: fixed; top: 0; bottom: 0; right: 392px; width: min(560px, calc(100% - 620px)); min-width: 420px; background: var(--surface-1);
+.drawer { position: fixed; top: 0; bottom: 0; right: 0; width: min(560px, calc(100% - 80px)); background: var(--surface-1);
   border-left: 1px solid var(--line); box-shadow: -16px 0 40px rgba(23,24,28,.12); transform: translateX(40px); opacity: 0; pointer-events: none;
   transition: transform .22s ease, opacity .22s ease; z-index: 20; display: flex; flex-direction: column; }
 .drawer.open { transform: none; opacity: 1; pointer-events: auto; }
+.app.chat-open .drawer { right: 432px; width: min(520px, calc(100% - 512px)); }
 .d-head { display: flex; justify-content: space-between; gap: 10px; padding: 18px 20px 12px; border-bottom: 1px solid var(--line); }
 .d-head h2 { margin: 0; font-size: 19px; font-weight: 600; }
 .d-tools { display: flex; align-items: flex-start; gap: 8px; }
@@ -323,12 +324,26 @@ tfoot td { border-bottom: 0; border-top: 1px solid var(--line); color: var(--tex
 @keyframes up { from { opacity: 0; transform: translateY(8px); } }
 
 /* ---------------------------------------------------------------- agent panel */
-.chat { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--surface-1); min-width: 0; }
+/* The agent floats: a button at the bottom right opens a chat window over the page, so the board keeps its width. */
+.chat { position: fixed; top: 16px; right: 16px; bottom: 16px; width: 400px; max-width: calc(100vw - 32px); z-index: 40; display: flex; flex-direction: column;
+  background: var(--surface-1); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 60px rgba(23,24,28,.22); overflow: hidden;
+  opacity: 0; transform: translateY(14px) scale(.98); transform-origin: bottom right; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
+.app.chat-open .chat { opacity: 1; transform: none; pointer-events: auto; }
+.agent-fab { position: fixed; right: 20px; bottom: 20px; z-index: 39; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 20px 8px 16px;
+  border: 0; border-radius: 999px; background: var(--ink); color: var(--on-ink); box-shadow: 0 10px 30px rgba(23,24,28,.28); text-align: left;
+  transition: opacity .18s ease, transform .18s ease; }
+.agent-fab:hover { transform: translateY(-2px); }
+.agent-fab .dot { width: 9px; height: 9px; border-radius: 50%; background: #4fb8a1; box-shadow: 0 0 0 4px rgba(79,184,161,.25); flex: none; }
+.agent-fab b { display: block; font: 600 14px var(--display); }
+.agent-fab small { display: block; font-size: 11.5px; opacity: .72; }
+.agent-fab .fab-badge { position: absolute; top: -4px; right: -4px; background: var(--critical); color: #fff; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 7px; }
+.app.chat-open .agent-fab { opacity: 0; transform: scale(.9); pointer-events: none; }
 .chat-head { padding: 16px 18px; border-bottom: 1px solid var(--grid); display: flex; align-items: center; gap: 9px; }
 .chat-head strong { font: 600 16px var(--display); }
 .chat-head .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 .chat-head .pill { font-size: 11.5px; color: var(--text-mid); background: var(--surface-2); border-radius: 999px; padding: 2px 9px; }
 .chat-head #turns { margin-left: auto; font-size: 12px; }
+.chat-head .x { margin-right: -6px; }
 .chat-log { flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
 .chat-log > * { flex-shrink: 0; }
 .msg { padding: 10px 13px; border-radius: 14px; max-width: 90%; white-space: pre-wrap; word-wrap: break-word; line-height: 1.5; }
@@ -371,10 +386,8 @@ tfoot td { border-bottom: 0; border-top: 1px solid var(--line); color: var(--tex
 
 /* ---------------------------------------------------------------- narrow screens */
 @media (max-width: 1180px) {
-  .layout { grid-template-columns: 64px minmax(0, 1fr) 340px; }
   .qtag { display: none; }
   .qamt { width: auto; }
-  .drawer { right: 340px; width: min(520px, calc(100% - 404px)); min-width: 0; }
 }
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; }
@@ -387,7 +400,8 @@ tfoot td { border-bottom: 0; border-top: 1px solid var(--line); color: var(--tex
   .side-foot span { display: none; }
   .side-foot .row { flex-direction: row; align-items: center; height: 100%; }
   .board { padding: 18px 16px 40px; }
-  .chat { position: static; height: 78vh; border-left: 0; border-top: 1px solid var(--line); }
+  .chat { top: 0; right: 0; bottom: 0; left: 0; width: auto; max-width: none; border-radius: 0; border: 0; }
+  .agent-fab small { display: none; }
   .drawer { right: 0; left: 0; width: 100%; }
   .qamt, .qtag { display: none; }
   .qrow { padding: 11px 16px; }

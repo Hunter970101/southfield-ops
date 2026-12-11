@@ -102,6 +102,7 @@
     'On hand, last 120 days': '近 120 天库存', 'Not done.': '没有执行。',
     'This needs a yes': '这一步需要你点头', 'Approval needed': '需要审批',
     'It moves goods or money, so the gate asks every time - the same card the team gets in chat.': '它动货或动钱，所以审批门每次都会问——和团队在群里收到的卡片一样。',
+    'Ask, or place an order': '提问或下单', 'Open the ops agent': '打开运营 agent', 'Close the agent': '收起 agent',
     'AKL': '奥克兰', 'CHC': '基督城', 'you (dashboard)': '你（看板）',
     'Purchase': '采购入库', 'Sale': '销售', 'Stocktake': '盘点', 'Transfer In': '调入', 'Transfer Out': '调出',
     'sparkling': '气泡饮料', 'snacks': '零食', 'equipment': '设备', 'bundle': '套装',
