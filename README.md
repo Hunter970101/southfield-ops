@@ -41,7 +41,10 @@ there a person can do the same work the agent does - approve an invoice, send
 it to the 3PL, put an order on hold, record a stock count, confirm a delivery
 address - and those buttons pass through **the same approval gate** as the
 agent's commands, so the audit log shows both. Search, filters and sorting on
-every list; `/` to search, `1`-`7` to switch views, `Esc` to close.
+every list; `/` to search, `1`-`7` to switch views, `Esc` to close. The
+interface switches between English and Chinese ([`console/i18n.js`](console/i18n.js)):
+a dictionary and a few patterns translate the UI text as it renders, while
+data and the agent's own words stay as they are.
 
 Each visitor gets a private sandbox database that resets itself; the board,
 receivables and stock update as the agent or the visitor works.

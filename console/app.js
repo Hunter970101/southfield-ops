@@ -9,9 +9,10 @@
   const money = v => '$' + Number(v || 0).toLocaleString('en-NZ', { maximumFractionDigits: 0 });
   const money2 = v => '$' + Number(v || 0).toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const css = name => getComputedStyle($('.viz-root')).getPropertyValue(name).trim();
-  const short = d => d ? new Date(d.slice(0, 10) + 'T00:00:00').toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' }) : '-';
+  const short = d => d ? new Date(d.slice(0, 10) + 'T00:00:00').toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }) : '-';
   const q1 = s => '"' + String(s).replace(/"/g, "'") + '"';
   const jattr = o => esc(JSON.stringify(o));
+  const LOC = () => document.documentElement.lang === 'zh-CN' ? 'zh-CN' : 'en-NZ';   // dates follow the language switch (i18n.js)
 
   const STATE_LABEL = { received: 'Received', invoiced: 'Invoiced', at_3pl: 'At 3PL', partially_shipped: 'Part shipped', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
   const HOLD_LABEL = { address: 'No confirmed address', manual: 'Someone said wait', stock: 'Waiting for stock', pickup: 'Pickup arranged' };
@@ -149,7 +150,7 @@
     const best = rows.reduce((a, r) => r.invoiced > a.invoiced ? r : a, rows[0]);
     rows.forEach((r, i) => {
       const x = L + i * bw + 4, w = bw - 8, m = new Date(r.month + '-01T00:00:00');
-      const label = m.toLocaleString('en-NZ', { month: 'short' });
+      const label = m.toLocaleString(LOC(), { month: 'short' });
       const t = `<b>${label} ${m.getFullYear()}${i === rows.length - 1 ? ' (to date)' : ''}</b><br>Invoiced ${money(r.invoiced)}<br>Paid so far ${money(r.paid)}<br>${r.orders} invoices<br><span class='muted'>Click to list them</span>`;
       g += `<g class="hit" data-go="orders" data-set="${jattr({ month: r.month, state: 'all' })}" data-tip="${esc(t)}">
         <rect x="${x - 3}" y="${T}" width="${w + 6}" height="${H - T - B}" fill="transparent"/>
@@ -184,7 +185,7 @@
     const x = i => L + (W - L - R) * i / (days.length - 1), y = v => T + (H - T - B) * (1 - Math.max(v, 0) / top);
     let g = '';
     for (let v = 0; v <= top; v += step) g += `<line class="gridline" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
-    days.forEach((d, i) => { if (d[0].endsWith('-01')) g += `<text x="${x(i)}" y="${H - 5}" text-anchor="middle">${new Date(d[0] + 'T00:00:00').toLocaleString('en-NZ', { month: 'short' })}</text>`; });
+    days.forEach((d, i) => { if (d[0].endsWith('-01')) g += `<text x="${x(i)}" y="${H - 5}" text-anchor="middle">${new Date(d[0] + 'T00:00:00').toLocaleString(LOC(), { month: 'short' })}</text>`; });
     const col = ['var(--series-1)', 'var(--series-2)'];
     whs.forEach((w, k) => {
       g += `<path d="${series[w].map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${col[k]}" stroke-width="2" stroke-linejoin="round"/>`;
@@ -243,7 +244,7 @@
       const auto = (a.read || 0) + (a.free || 0), asked = (a.approved || 0) + (a.denied || 0) + (a.timed_out || 0);
       const low = data.stock.filter(s => s.status !== 'ok').sort((x, y) => (x.cover_days ?? 999) - (y.cover_days ?? 999));
       const q = queueItems(), shown = qAll ? q : q.slice(0, 6);
-      const day = new Date(data.today + 'T00:00:00').toLocaleDateString('en-NZ', { weekday: 'long', day: 'numeric', month: 'long' });
+      const day = new Date(data.today + 'T00:00:00').toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' });
       const ramp = ['--ramp-250', '--ramp-350', '--ramp-450', '--ramp-550', '--ramp-650'];
       return `
       <header class="page-head"><div class="t"><div class="eyebrow">${esc(day)}</div>
@@ -307,7 +308,7 @@
         has(f.q, o.invoice, o.id, o.customer, o.suburb));
       rows = sorted('orders', rows, { owed: owedOf });
       const total = rows.reduce((s, o) => s + (o.state === 'cancelled' ? 0 : o.total), 0), owed = rows.reduce((s, o) => s + owedOf(o), 0);
-      const monthLabel = f.month ? new Date(f.month + '-01T00:00:00').toLocaleString('en-NZ', { month: 'long', year: 'numeric' }) : '';
+      const monthLabel = f.month ? new Date(f.month + '-01T00:00:00').toLocaleString(LOC(), { month: 'long', year: 'numeric' }) : '';
       return toolbar(search('orders', 'Search invoice, order, shop, suburb'),
         seg('orders', 'state', [['open', 'Open'], ['received', 'Received'], ['invoiced', 'Invoiced'], ['at_3pl', 'At 3PL'], ['shipped', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled'], ['all', 'All']]),
         seg('orders', 'pay', [['all', 'Any payment'], ['draft', 'Draft'], ['unpaid', 'Unpaid'], ['overdue', 'Overdue'], ['paid', 'Paid']]),
@@ -678,7 +679,7 @@
           <a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.suburb + ', ' + s.city + ', New Zealand')}" target="_blank" rel="noopener">Suburb on Google Maps</a>
         </div>
         ${s.registered_address ? `<div class="banner warn"><b>Delivery address not confirmed.</b> The registered office (${esc(s.registered_address)}) is not the shop, so new orders hold until a person confirms where to deliver. Check the delivery address below and save to confirm it.</div>` : ''}
-        <section><h4>Spend by month</h4><div class="spark">${months.map(m => `<div data-tip="<b>${m.month}</b><br>${money(m.v)}"><i style="height:${Math.max(m.v ? 4 : 0, m.v / mx * 100)}%"></i><span>${new Date(m.month + '-01T00:00:00').toLocaleString('en-NZ', { month: 'short' })}</span></div>`).join('')}</div></section>
+        <section><h4>Spend by month</h4><div class="spark">${months.map(m => `<div data-tip="<b>${m.month}</b><br>${money(m.v)}"><i style="height:${Math.max(m.v ? 4 : 0, m.v / mx * 100)}%"></i><span>${new Date(m.month + '-01T00:00:00').toLocaleString(LOC(), { month: 'short' })}</span></div>`).join('')}</div></section>
         <section><h4>Details</h4><form class="edit" id="store-form">
           ${field('owner', 'Owner', s.owner)}${field('phone', 'Phone', s.phone)}${field('email', 'Email', s.email, 'email')}
           ${field('address', 'Delivery address', s.address)}
@@ -878,7 +879,10 @@
 
   $('#chat-form').addEventListener('submit', e => { e.preventDefault(); send($('#input').value); });
   $('#input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send($('#input').value); } });
-  $('#examples').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') send(e.target.textContent); });
+  // The example prompts keep their English text to send: the scripted agent reads English, whatever language the page shows.
+  $$('#examples button').forEach(b => { b.dataset.en = b.textContent; });
+  $('#examples').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') send(e.target.dataset.en || e.target.textContent); });
+  window.addEventListener('sf-lang', () => { if (!data) return; header(); render(); if (drawer) openDrawer(drawer.kind, drawer.id, true); });
   $$('.side button[data-view]').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
   $('#reset').addEventListener('click', async () => { await api('/api/reset', {}); location.hash = ''; location.reload(); });
   window.addEventListener('hashchange', () => { const v = location.hash.slice(2); if (VIEWS.includes(v) && v !== view) go(v); });
